@@ -127,3 +127,10 @@ The extension relies on a few parts of GitHub's markup:
 
 If the search field is missing, **Apply** loads the URL with `?q=…` instead.
 If the diff size column disappears, the row markup has changed.
+
+## License
+
+[MIT](LICENSE) © 2026 Igor Gonak. The icons from
+[Octicons](https://github.com/primer/octicons) and
+[Feather](https://github.com/feathericons/feather) are MIT-licensed as well;
+see [LICENSE](LICENSE) for their notices.
