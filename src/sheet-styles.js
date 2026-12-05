@@ -134,8 +134,13 @@ h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .chevron svg { width: 16px; height: 16px; transition: transform .15s ease; }
 .group[open] .chevron svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .chevron svg { transition: none; } }
+.badges { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.pending {
+  padding: 0 8px; border-radius: 999px; border: 1px dashed var(--fgColor-attention, #9a6700);
+  color: var(--fgColor-attention, #9a6700); font-size: 12px; font-weight: 500; line-height: 18px;
+}
 .count {
-  margin-left: auto; padding: 0 8px; border-radius: 999px;
+  padding: 0 8px; border-radius: 999px;
   background: var(--bgColor-accent-muted, #ddf4ff); color: var(--accent);
   font-size: 12px; font-weight: 600; line-height: 20px;
 }

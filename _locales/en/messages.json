@@ -408,6 +408,9 @@
       }
     }
   },
+  "pendingChange": {
+    "message": "changed"
+  },
   "query": {
     "message": "Search query"
   },

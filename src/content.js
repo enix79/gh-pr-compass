@@ -346,19 +346,27 @@
   }
 
   // Every category is a collapsible group, closed at first. Its header says
-  // how many of its filters are set, so a closed group still shows them.
+  // how many of its filters the page has applied, and marks the categories
+  // changed in the form but not applied yet, so a closed group still tells.
   const groups = [];
 
   function buildGroup(section) {
+    const pending = h("span", { class: "pending", hidden: true }, t("pendingChange"));
     const count = h("span", { class: "count", hidden: true });
     const details = h(
       "details",
       { class: "group" },
-      h("summary", {}, h("span", { class: "chevron", html: ICONS.chevron }), h("span", { class: "group-title" }, section.title), count),
+      h(
+        "summary",
+        {},
+        h("span", { class: "chevron", html: ICONS.chevron }),
+        h("span", { class: "group-title" }, section.title),
+        h("span", { class: "badges" }, pending, count)
+      ),
       h("div", { class: "group-body" }, section.fields.map(buildField))
     );
     details.addEventListener("toggle", syncToggleAll);
-    groups.push({ details, count, section });
+    groups.push({ details, count, pending, section });
     return details;
   }
 
@@ -368,11 +376,18 @@
     return set || (field.no ? !!f[field.no[0]] : false);
   }
 
-  function updateCounts(f) {
-    for (const { count, section } of groups) {
-      const n = section.fields.filter((field) => isSet(field, f)).length;
+  function fieldValue(field, f) {
+    return JSON.stringify([f[field.key], field.no ? !!f[field.no[0]] : null]);
+  }
+
+  // `form` is what the sheet shows, the applied filter is the page's query.
+  function updateCounts(form) {
+    const applied = Q.parse(currentQuery());
+    for (const { count, pending, section } of groups) {
+      const n = section.fields.filter((field) => isSet(field, applied)).length;
       count.hidden = n === 0;
       count.textContent = t("activeCount", n);
+      pending.hidden = section.fields.every((field) => fieldValue(field, form) === fieldValue(field, applied));
     }
   }
 

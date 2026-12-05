@@ -408,6 +408,9 @@
       }
     }
   },
+  "pendingChange": {
+    "message": "geändert"
+  },
   "query": {
     "message": "Suchanfrage"
   },
