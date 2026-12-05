@@ -1,0 +1,38 @@
+/* The diff size cell added to each row of the pull request list. */
+.ghprc-stats {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 150px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fgColor-muted, #59636e);
+  white-space: nowrap;
+}
+.ghprc-stats .ghprc-files { display: inline-flex; align-items: center; gap: 3px; }
+.ghprc-stats .ghprc-files svg { fill: currentColor; }
+.ghprc-stats .ghprc-add { color: var(--fgColor-success, #1a7f37); font-weight: 600; }
+.ghprc-stats .ghprc-del { color: var(--fgColor-danger, #d1242f); font-weight: 600; }
+.ghprc-stats .ghprc-size {
+  display: inline-block;
+  min-width: 26px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+}
+.ghprc-size-xs { background: #1a7f37; }
+.ghprc-size-s { background: #4c9a2a; }
+.ghprc-size-m { background: #9a6700; }
+.ghprc-size-l { background: #bc4c00; }
+.ghprc-size-xl { background: #cf222e; }
+.ghprc-stats .ghprc-muted { opacity: .6; }
+
+/* Make room for the side sheet on wide screens instead of covering the list. */
+@media (min-width: 1200px) {
+  html.ghprc-sheet-open body { margin-right: 420px; }
+}

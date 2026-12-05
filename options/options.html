@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>gh-pr-compass: Einstellungen</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1><img src="../icons/icon48.png" alt="" width="32" height="32"> gh-pr-compass</h1>
+
+    <section>
+      <h2>GitHub-Token</h2>
+      <p>
+        Die Anzahl geänderter Dateien und Zeilen steht nicht in der PR-Liste,
+        die Erweiterung holt sie über die GitHub-API. Für private Repositories
+        braucht sie dafür einen Token. Ohne Token klappt es nur für öffentliche
+        Repositories und höchstens 60 Anfragen pro Stunde.
+      </p>
+      <form id="token-form">
+        <label for="token">Personal Access Token</label>
+        <div class="row">
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… oder ghp_…">
+          <button type="button" id="toggle">Anzeigen</button>
+        </div>
+        <div class="row">
+          <button type="submit" class="primary">Speichern und prüfen</button>
+          <button type="button" id="remove">Entfernen</button>
+          <span id="status" role="status"></span>
+        </div>
+      </form>
+      <details>
+        <summary>Welchen Token brauche ich?</summary>
+        <p>Du brauchst <strong>einen</strong> Token, eine der beiden Varianten:</p>
+        <ul>
+          <li>
+            <strong>Fine-grained Token</strong> (empfohlen): unter
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens</a>
+            die Organisation als Resource owner wählen, die Repositories auswählen und
+            <em>Pull requests: Read-only</em> vergeben (Metadata: Read-only kommt automatisch).
+            Je nach Einstellung der Organisation muss ein Admin den Token noch genehmigen.
+          </li>
+          <li>
+            <strong>oder</strong> ein <strong>Classic Token</strong> mit Scope <code>repo</code>
+            (wird nur lesend genutzt). Nutzt eure Organisation SAML-SSO, gib ihn danach
+            in der Token-Liste über „Configure SSO“ für die Organisation frei.
+          </li>
+        </ul>
+        <p>Der Token bleibt lokal in diesem Browser (<code>chrome.storage.local</code>) und wird nur an <code>api.github.com</code> gesendet.</p>
+      </details>
+    </section>
+
+    <section>
+      <h2>Gespeicherte Filter</h2>
+      <p>
+        Filter werden mit deinem Chrome-Profil synchronisiert. Hier kannst du
+        sie als Datei sichern oder auf einem anderen Rechner einspielen.
+      </p>
+      <div class="row">
+        <button type="button" id="export">Exportieren</button>
+        <label class="button" for="import">Importieren</label>
+        <input id="import" type="file" accept="application/json" hidden>
+        <span id="filter-status" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,835 @@
+// gh-pr-compass: a filter side sheet with saved filters, and the diff size
+// of every pull request, on a repository's pull request list.
+(() => {
+  "use strict";
+  if (window.__ghprcLoaded) return;
+  window.__ghprcLoaded = true;
+
+  const Q = globalThis.GhprcQuery;
+  const DEFAULT_QUERY = "is:pr is:open";
+  const INPUT_SELECTORS = [
+    "#repo-pulls-dashboard-filter-input",
+    'input[role="combobox"][id$="-filter-input"]',
+    "#js-issues-search",
+  ];
+
+  // ---------------------------------------------------------------- helpers
+
+  function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue;
+      if (k === "class") el.className = v;
+      else if (k === "html") el.innerHTML = v; // only for our own static SVGs
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k in el && typeof v !== "string") el[k] = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of children.flat()) {
+      if (c == null || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function send(msg) {
+    try {
+      return await chrome.runtime.sendMessage(msg);
+    } catch {
+      return null; // extension reloaded: this page needs a reload too
+    }
+  }
+
+  const ICONS = {
+    compass:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>',
+    close:
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg>',
+    pencil:
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm1.414 1.06a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Zm-2.677 2.32-6.13 6.13a.25.25 0 0 0-.064.108l-.558 1.953 1.953-.558a.25.25 0 0 0 .108-.064l6.13-6.13Z"/></svg>',
+    trash:
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.75a.25.25 0 0 1 .25-.25h2.5a.25.25 0 0 1 .25.25V3h-3ZM11 3V1.75A1.75 1.75 0 0 0 9.25 0h-2.5A1.75 1.75 0 0 0 5 1.75V3H2.75a.75.75 0 0 0 0 1.5h.58l.81 9.71A1.75 1.75 0 0 0 5.88 16h4.24a1.75 1.75 0 0 0 1.74-1.79l.81-9.71h.58a.75.75 0 0 0 0-1.5Zm-6.17 1.5h6.34l-.8 9.59a.25.25 0 0 1-.25.23H5.88a.25.25 0 0 1-.25-.23Z"/></svg>',
+    file:
+      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>',
+  };
+
+  // ------------------------------------------------------------ GitHub page
+
+  function repoFromPath(pathname = location.pathname) {
+    const m = pathname.match(/^\/([^/]+)\/([^/]+)\/pulls\/?$/);
+    return m ? `${m[1]}/${m[2]}` : null;
+  }
+
+  function findInput() {
+    for (const sel of INPUT_SELECTORS) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function currentQuery() {
+    const q = new URLSearchParams(location.search).get("q");
+    if (q !== null) return q.trim();
+    const input = findInput();
+    return (input && input.value.trim()) || DEFAULT_QUERY;
+  }
+
+  function findSearchButton(input) {
+    let node = input.parentElement;
+    for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+      const icon = node.querySelector("button svg.octicon-search");
+      if (icon) return icon.closest("button");
+    }
+    return null;
+  }
+
+  // Writes the query into GitHub's own search field and runs its search, so
+  // the page, its URL and the sheet stay in step. Falls back to loading the
+  // URL when the field is missing or GitHub ignores the change.
+  async function applyToPage(query) {
+    const target = `${location.pathname}?q=${encodeURIComponent(query)}`;
+    const input = findInput();
+    if (!input) {
+      location.assign(target);
+      return;
+    }
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    input.focus();
+    setValue.call(input, query);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(60);
+
+    const button = findSearchButton(input);
+    if (button) {
+      button.click();
+    } else {
+      for (const type of ["keydown", "keypress", "keyup"]) {
+        input.dispatchEvent(
+          new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, bubbles: true })
+        );
+      }
+    }
+    input.blur();
+
+    await sleep(1500);
+    const now = new URLSearchParams(location.search).get("q") || "";
+    if (Q.normalize(now) !== Q.normalize(query)) location.assign(target);
+  }
+
+  // ----------------------------------------------------------- form fields
+
+  const STATE_OPTS = [["", "Alle"], ["open", "Offen"], ["closed", "Geschlossen"], ["merged", "Gemerged"], ["unmerged", "Nicht gemerged"]];
+  const ANY = ["", "Egal"];
+
+  const SECTIONS = [
+    {
+      title: "Status",
+      fields: [
+        { key: "state", label: "Status", type: "select", options: STATE_OPTS },
+        { key: "draft", label: "Draft", type: "select", options: [ANY, ["true", "Nur Drafts"], ["false", "Keine Drafts"]] },
+      ],
+    },
+    {
+      title: "Personen",
+      fields: [
+        { key: "author", label: "Autor", type: "user" },
+        { key: "excludeAuthors", label: "Autor ausschließen", sub: "PRs dieser Personen ausblenden. Enter fügt hinzu.", type: "chips", list: "users", placeholder: "Login eingeben…", wide: true, exclude: true },
+        { key: "assignee", label: "Assignee", type: "user", no: ["noAssignee", "Ohne Assignee"] },
+        { key: "involves", label: "Beteiligt", type: "user", sub: "Autor, Assignee, erwähnt oder kommentiert" },
+        { key: "commenter", label: "Kommentiert von", type: "user" },
+        { key: "mentions", label: "Erwähnt", type: "user" },
+      ],
+    },
+    {
+      title: "Reviews & Checks",
+      fields: [
+        {
+          key: "review",
+          label: "Review-Status",
+          type: "select",
+          options: [ANY, ["none", "Noch kein Review"], ["required", "Review erforderlich"], ["approved", "Approved"], ["changes_requested", "Änderungen angefordert"]],
+        },
+        { key: "status", label: "Checks", type: "select", options: [ANY, ["success", "Erfolgreich"], ["failure", "Fehlgeschlagen"], ["pending", "Laufen noch"]] },
+        { key: "reviewRequested", label: "Review angefragt bei", type: "user" },
+        { key: "reviewedBy", label: "Reviewt von", type: "user" },
+        { key: "teamReviewRequested", label: "Team-Review angefragt", type: "text", placeholder: "org/team", wide: true },
+      ],
+    },
+    {
+      title: "Labels & Planung",
+      fields: [
+        { key: "labels", label: "Labels", sub: "Alle müssen zutreffen. Enter fügt hinzu.", type: "chips", list: "labels", wide: true, no: ["noLabel", "Ohne Label"] },
+        { key: "excludeLabels", label: "Labels ausschließen", type: "chips", list: "labels", wide: true, exclude: true },
+        { key: "milestone", label: "Milestone", type: "text", list: "milestones", no: ["noMilestone", "Ohne Milestone"] },
+        { key: "project", label: "Projekt", type: "text", placeholder: "org/1" },
+        { key: "linked", label: "Verknüpftes Issue", type: "select", options: [ANY, ["issue", "Mit Issue"], ["none", "Ohne Issue"]] },
+      ],
+    },
+    {
+      title: "Branches",
+      fields: [
+        { key: "base", label: "Ziel-Branch (base)", type: "text", placeholder: "main" },
+        { key: "head", label: "Quell-Branch (head)", type: "text" },
+      ],
+    },
+    {
+      title: "Zeitraum",
+      fields: [
+        { key: "created", label: "Erstellt", type: "date" },
+        { key: "updated", label: "Aktualisiert", type: "date" },
+        { key: "merged", label: "Gemerged", type: "date" },
+        { key: "closed", label: "Geschlossen", type: "date" },
+      ],
+    },
+    {
+      title: "Text & Sortierung",
+      fields: [
+        { key: "text", label: "Freitext", type: "text", wide: true, placeholder: "z. B. DESY-1826" },
+        { key: "excludeText", label: "Titel enthält nicht", sub: "PRs mit diesem Wort oder dieser Wortgruppe ausblenden (NOT …). Enter fügt hinzu.", type: "chips", placeholder: "Wort oder Wortgruppe…", wide: true, exclude: true },
+        { key: "in", label: "Suchen in", type: "select", options: [["", "Überall"], ["title", "Titel"], ["body", "Beschreibung"], ["comments", "Kommentaren"]] },
+        { key: "comments", label: "Anzahl Kommentare", type: "text", placeholder: ">5 oder 1..3" },
+        {
+          key: "sort",
+          label: "Sortierung",
+          type: "select",
+          wide: true,
+          options: [
+            ["", "Standard (neueste zuerst)"],
+            ["created-desc", "Neueste zuerst"],
+            ["created-asc", "Älteste zuerst"],
+            ["updated-desc", "Zuletzt aktualisiert"],
+            ["updated-asc", "Am längsten nicht aktualisiert"],
+            ["comments-desc", "Meiste Kommentare"],
+            ["comments-asc", "Wenigste Kommentare"],
+            ["reactions-+1-desc", "Meiste 👍"],
+          ],
+        },
+      ],
+    },
+    {
+      title: "Weitere Qualifier",
+      fields: [
+        {
+          key: "extra",
+          label: "Vom Formular nicht abgebildet",
+          sub: "Wird unverändert übernommen, z. B. label:a,b oder created:2026-01-01..2026-02-01",
+          type: "text",
+          wide: true,
+        },
+      ],
+    },
+  ];
+
+  const DATE_OPS = [["=", "am"], [">=", "ab"], ["<=", "bis"], [">", "nach"], ["<", "vor"]];
+
+  // ------------------------------------------------------------------ sheet
+
+  const ui = {}; // element references
+  const chipValues = {}; // chips field key -> string[]
+  let host = null;
+  let lastRepo = null;
+
+  function buildField(field) {
+    const id = `ghprc-${field.key}`;
+    const wrap = h("div", { class: `field${field.wide ? " wide" : ""}` });
+    const labelFor = field.type === "chips" ? `${id}-input` : field.type === "date" ? `${id}-date` : id;
+    wrap.append(h("label", { for: labelFor }, field.label));
+
+    if (field.type === "select") {
+      wrap.append(
+        h("select", { id, name: field.key }, field.options.map(([v, t]) => h("option", { value: v }, t)))
+      );
+    } else if (field.type === "text") {
+      wrap.append(
+        h("input", { id, name: field.key, type: "text", placeholder: field.placeholder || "", list: field.list ? `ghprc-dl-${field.list}` : false, autocomplete: "off", spellcheck: "false" })
+      );
+    } else if (field.type === "user") {
+      const input = h("input", { id, name: field.key, type: "text", list: "ghprc-dl-users", autocomplete: "off", spellcheck: "false", placeholder: "Login" });
+      const me = h(
+        "button",
+        {
+          type: "button",
+          class: "btn small me-btn",
+          title: "Mich selbst einsetzen",
+          onclick: () => {
+            input.value = input.value === "@me" ? "" : "@me";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          },
+        },
+        "@me"
+      );
+      wrap.append(h("div", { class: "input-row" }, input, me));
+    } else if (field.type === "date") {
+      wrap.append(
+        h(
+          "div",
+          { class: "input-row" },
+          h("select", { name: `${field.key}.op`, "aria-label": `${field.label}: Vergleich` }, DATE_OPS.map(([v, t]) => h("option", { value: v }, t))),
+          h("input", { id: `${id}-date`, name: `${field.key}.date`, type: "date" })
+        )
+      );
+    } else if (field.type === "chips") {
+      chipValues[field.key] = [];
+      const box = h("div", { class: "chips", "data-key": field.key });
+      const input = h("input", { id: `${id}-input`, type: "text", list: field.list ? `ghprc-dl-${field.list}` : false, autocomplete: "off", spellcheck: "false", placeholder: field.placeholder || "Label eingeben…" });
+      const commit = () => {
+        const v = input.value.trim().replace(/^"|"$/g, "");
+        if (v && !chipValues[field.key].includes(v)) {
+          chipValues[field.key].push(v);
+          renderChips(field.key);
+          onFormChange();
+        }
+        input.value = "";
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === ",") {
+          e.preventDefault();
+          commit();
+        } else if (e.key === "Backspace" && !input.value && chipValues[field.key].length) {
+          chipValues[field.key].pop();
+          renderChips(field.key);
+          onFormChange();
+        }
+      });
+      // Typing a label is not a change of the filter yet; picking an entry
+      // from the suggestions (no key press) adds it right away.
+      input.addEventListener("input", (e) => {
+        e.stopPropagation();
+        if (e.inputType === "insertReplacementText") commit();
+      });
+      input.addEventListener("blur", commit);
+      box.append(input);
+      box.addEventListener("click", (e) => e.target === box && input.focus());
+      ui[`chips-${field.key}`] = { box, input, exclude: !!field.exclude };
+      wrap.append(box);
+    }
+
+    if (field.sub) wrap.append(h("span", { class: "sub" }, field.sub));
+    if (field.no) {
+      const [noKey, noLabel] = field.no;
+      wrap.append(h("label", { class: "check" }, h("input", { type: "checkbox", name: noKey }), noLabel));
+    }
+    return wrap;
+  }
+
+  function renderChips(key) {
+    const { box, input, exclude } = ui[`chips-${key}`];
+    box.querySelectorAll(".chip").forEach((c) => c.remove());
+    for (const value of chipValues[key]) {
+      const chip = h(
+        "span",
+        { class: `chip${exclude ? " exclude" : ""}` },
+        value,
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-label": `${value} entfernen`,
+            onclick: () => {
+              chipValues[key] = chipValues[key].filter((v) => v !== value);
+              renderChips(key);
+              onFormChange();
+            },
+          },
+          "×"
+        )
+      );
+      box.insertBefore(chip, input);
+    }
+  }
+
+  function fillForm(filter) {
+    const form = ui.form;
+    for (const section of SECTIONS) {
+      for (const field of section.fields) {
+        if (field.type === "chips") {
+          chipValues[field.key] = [...filter[field.key]];
+          renderChips(field.key);
+        } else if (field.type === "date") {
+          const { op, date } = filter[field.key];
+          form.elements[`${field.key}.op`].value = op || ">=";
+          form.elements[`${field.key}.date`].value = date || "";
+        } else {
+          form.elements[field.key].value = filter[field.key] || "";
+        }
+        if (field.no) form.elements[field.no[0]].checked = !!filter[field.no[0]];
+      }
+    }
+    syncDisabled();
+  }
+
+  function readForm() {
+    const form = ui.form;
+    const f = Q.emptyFilter();
+    for (const section of SECTIONS) {
+      for (const field of section.fields) {
+        if (field.type === "chips") {
+          f[field.key] = [...chipValues[field.key]];
+        } else if (field.type === "date") {
+          const date = form.elements[`${field.key}.date`].value;
+          f[field.key] = { op: date ? form.elements[`${field.key}.op`].value : "", date };
+        } else {
+          f[field.key] = form.elements[field.key].value.trim();
+        }
+        if (field.no) f[field.no[0]] = form.elements[field.no[0]].checked;
+      }
+    }
+    return f;
+  }
+
+  // "Ohne Assignee" and a given assignee contradict each other.
+  function syncDisabled() {
+    const el = ui.form.elements;
+    el.assignee.disabled = el.noAssignee.checked;
+    el.milestone.disabled = el.noMilestone.checked;
+  }
+
+  function onFormChange() {
+    syncDisabled();
+    ui.preview.value = Q.build(readForm());
+    renderSaved();
+  }
+
+  function syncFromPage() {
+    const query = currentQuery();
+    fillForm(Q.parse(query));
+    ui.preview.value = query;
+    renderSaved();
+  }
+
+  function setStatus(text) {
+    ui.status.textContent = text;
+    clearTimeout(setStatus.timer);
+    if (text) setStatus.timer = setTimeout(() => (ui.status.textContent = ""), 3000);
+  }
+
+  async function runFilter(query) {
+    query = (query || "").trim() || DEFAULT_QUERY;
+    ui.preview.value = query;
+    setStatus("Filtere…");
+    await applyToPage(query);
+    setStatus("");
+  }
+
+  // ---------------------------------------------------------- saved filters
+
+  let savedFilters = [];
+
+  async function loadSaved() {
+    const all = await chrome.storage.sync.get(null);
+    savedFilters = Object.entries(all)
+      .filter(([k]) => k.startsWith("filter:"))
+      .map(([, v]) => v)
+      .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
+    renderSaved();
+  }
+
+  function visibleSaved() {
+    const repo = repoFromPath();
+    return savedFilters.filter((f) => !f.repo || f.repo === repo);
+  }
+
+  function renderSaved() {
+    if (!ui.savedList) return;
+    const list = visibleSaved();
+    const active = Q.normalize(ui.preview.value || currentQuery());
+    ui.savedList.replaceChildren(...list.map((f) => savedItem(f, Q.normalize(f.query) === active)));
+    ui.savedEmpty.hidden = list.length > 0;
+  }
+
+  function savedItem(filter, active) {
+    const li = h("li", { class: `saved-item${active ? " active" : ""}` });
+    const apply = h(
+      "button",
+      {
+        type: "button",
+        class: "saved-apply",
+        title: `Filter anwenden: ${filter.query}`,
+        "aria-current": active ? "true" : false,
+        onclick: () => {
+          fillForm(Q.parse(filter.query));
+          runFilter(filter.query);
+          renderSaved();
+        },
+      },
+      h("span", { class: "saved-name" }, h("span", {}, filter.name), h("span", { class: "scope" }, filter.repo ? filter.repo.split("/")[1] : "alle Repos")),
+      h("span", { class: "saved-query" }, filter.query)
+    );
+
+    const rename = h("button", {
+      type: "button",
+      class: "icon-btn",
+      title: "Umbenennen",
+      "aria-label": `${filter.name} umbenennen`,
+      html: ICONS.pencil,
+      onclick: () => startRename(li, filter),
+    });
+
+    let armed = false;
+    const del = h("button", {
+      type: "button",
+      class: "icon-btn",
+      title: "Löschen",
+      "aria-label": `${filter.name} löschen`,
+      html: ICONS.trash,
+      onclick: async () => {
+        if (!armed) {
+          armed = true;
+          del.style.color = "var(--danger)";
+          del.title = "Zum Löschen erneut klicken";
+          setStatus(`Nochmal klicken, um „${filter.name}“ zu löschen`);
+          setTimeout(() => {
+            armed = false;
+            del.style.color = "";
+            del.title = "Löschen";
+          }, 3000);
+          return;
+        }
+        await chrome.storage.sync.remove(`filter:${filter.id}`);
+        setStatus(`„${filter.name}“ gelöscht`);
+      },
+    });
+
+    li.append(apply, rename, del);
+    return li;
+  }
+
+  function startRename(li, filter) {
+    const input = h("input", { type: "text", class: "saved-rename", value: filter.name, "aria-label": "Neuer Name" });
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const name = input.value.trim();
+      if (save && name && name !== filter.name) {
+        await chrome.storage.sync.set({ [`filter:${filter.id}`]: { ...filter, name } });
+      } else {
+        renderSaved();
+      }
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") finish(true);
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", () => finish(true));
+    li.replaceChildren(input);
+    input.focus();
+    input.select();
+  }
+
+  async function saveCurrent(e) {
+    e.preventDefault();
+    const name = ui.saveName.value.trim();
+    if (!name) {
+      ui.saveName.focus();
+      return;
+    }
+    const repo = ui.saveScoped.checked ? repoFromPath() : null;
+    const query = (ui.preview.value || currentQuery()).trim();
+    const existing = savedFilters.find(
+      (f) => f.name.toLowerCase() === name.toLowerCase() && (f.repo || null) === repo
+    );
+    const id = existing ? existing.id : crypto.randomUUID();
+    await chrome.storage.sync.set({
+      [`filter:${id}`]: { id, name, query, repo, createdAt: existing?.createdAt || Date.now() },
+    });
+    ui.saveName.value = "";
+    setStatus(existing ? `„${name}“ aktualisiert` : `„${name}“ gespeichert`);
+  }
+
+  // ------------------------------------------------------------ suggestions
+
+  async function loadSuggestions(repo) {
+    const data = await send({ type: "suggestions", repo });
+    if (!data || repo !== repoFromPath()) return;
+    const fill = (id, values) =>
+      ui[id].replaceChildren(...values.map((v) => h("option", { value: v })));
+    fill("dlLabels", data.labels || []);
+    fill("dlMilestones", data.milestones || []);
+    fill("dlUsers", ["@me", ...(data.users || [])]);
+  }
+
+  // ------------------------------------------------------------- build UI
+
+  function buildUI() {
+    host = h("div", { id: "gh-pr-compass" });
+    host.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;z-index:2147483000;";
+    const shadow = host.attachShadow({ mode: "open" });
+    const sheetCss = new CSSStyleSheet();
+    sheetCss.replaceSync(globalThis.GHPRC_SHEET_CSS);
+    shadow.adoptedStyleSheets = [sheetCss];
+
+    const root = h("div", { class: "root" });
+    ui.root = root;
+
+    ui.fab = h("button", {
+      type: "button",
+      class: "fab",
+      title: "PR-Filter öffnen",
+      "aria-label": "PR-Filter öffnen",
+      "aria-expanded": "false",
+      html: ICONS.compass,
+      onclick: () => setOpen(true),
+    });
+
+    ui.repoLabel = h("span", { class: "repo" });
+    ui.closeBtn = h("button", { type: "button", class: "icon-btn", "aria-label": "Schließen", title: "Schließen (Esc)", html: ICONS.close, onclick: () => setOpen(false) });
+
+    // Saved filters
+    ui.savedList = h("ul", { class: "saved-list" });
+    ui.savedEmpty = h("p", { class: "hint" }, "Noch keine Filter gespeichert.");
+    ui.saveName = h("input", { type: "text", placeholder: "Name, z. B. „Kleine PRs zum Reviewen“", "aria-label": "Name des Filters", autocomplete: "off" });
+    ui.saveScoped = h("input", { type: "checkbox", checked: true });
+    ui.scopeLabel = h("span");
+    const saveForm = h(
+      "form",
+      { class: "save-form", onsubmit: saveCurrent },
+      h("div", { class: "save-row" }, ui.saveName, h("button", { type: "submit", class: "btn" }, "Speichern")),
+      h("label", { class: "check" }, ui.saveScoped, ui.scopeLabel)
+    );
+
+    // Filter form
+    ui.form = h(
+      "form",
+      { class: "filters", onsubmit: (e) => { e.preventDefault(); runFilter(ui.preview.value); } },
+      SECTIONS.map((s) => h("fieldset", {}, h("legend", {}, s.title), s.fields.map(buildField)))
+    );
+    ui.form.addEventListener("input", onFormChange);
+    ui.form.addEventListener("change", onFormChange);
+
+    ui.dlLabels = h("datalist", { id: "ghprc-dl-labels" });
+    ui.dlMilestones = h("datalist", { id: "ghprc-dl-milestones" });
+    ui.dlUsers = h("datalist", { id: "ghprc-dl-users" });
+
+    // Footer
+    ui.preview = h("textarea", { id: "ghprc-preview", rows: 2, spellcheck: "false" });
+    let previewTimer;
+    ui.preview.addEventListener("input", () => {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => {
+        fillForm(Q.parse(ui.preview.value));
+        renderSaved();
+      }, 300);
+    });
+    ui.preview.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        runFilter(ui.preview.value);
+      }
+    });
+    ui.status = h("span", { class: "status", role: "status" });
+
+    const sheet = h(
+      "aside",
+      { class: "sheet", role: "dialog", "aria-label": "PR-Filter" },
+      h("header", { class: "sheet-header" }, h("h2", { html: `${ICONS.compass}PR-Filter` }), ui.repoLabel, ui.closeBtn),
+      h(
+        "div",
+        { class: "sheet-body" },
+        h("section", {}, h("h3", {}, "Gespeicherte Filter"), ui.savedList, ui.savedEmpty, saveForm),
+        h("section", {}, ui.form, ui.dlLabels, ui.dlMilestones, ui.dlUsers)
+      ),
+      h(
+        "footer",
+        { class: "sheet-footer" },
+        h("label", { class: "label", for: "ghprc-preview" }, "Suchanfrage", h("span", { class: "sub" }, "editierbar · Enter filtert")),
+        ui.preview,
+        h(
+          "div",
+          { class: "actions" },
+          ui.status,
+          h("button", { type: "button", class: "btn", onclick: () => { fillForm(Q.parse(DEFAULT_QUERY)); onFormChange(); } }, "Zurücksetzen"),
+          h("button", { type: "button", class: "btn primary", onclick: () => runFilter(ui.preview.value) }, "Filtern")
+        )
+      )
+    );
+    ui.sheet = sheet;
+
+    sheet.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setOpen(false);
+    });
+
+    // GitHub's keyboard shortcuts (s, /, g …) listen on the document. Seen
+    // from there, a key typed in the sheet comes from our host element,
+    // not from a text field, so GitHub would act on it and take the focus.
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      root.addEventListener(type, (e) => e.stopPropagation());
+    }
+
+    root.append(ui.fab, sheet);
+    shadow.append(root);
+    document.body.append(host);
+  }
+
+  function setOpen(open) {
+    ui.root.classList.toggle("open", open);
+    ui.fab.setAttribute("aria-expanded", String(open));
+    document.documentElement.classList.toggle("ghprc-sheet-open", open);
+    sessionStorage.setItem("ghprc-open", open ? "1" : "");
+    if (open) {
+      syncFromPage();
+      setTimeout(() => ui.closeBtn.focus(), 50);
+    } else {
+      ui.fab.focus({ preventScroll: true });
+    }
+  }
+
+  function onRepo(repo) {
+    if (repo === lastRepo) return;
+    lastRepo = repo;
+    ui.repoLabel.textContent = repo;
+    ui.scopeLabel.textContent = `Nur für ${repo} speichern`;
+    loadSuggestions(repo);
+    renderSaved();
+  }
+
+  // --------------------------------------------------------- diff size cells
+
+  const stats = new Map(); // "owner/repo#n" -> data | { error }
+  const inflight = new Set();
+
+  const SIZES = [
+    [10, "xs", "XS"],
+    [100, "s", "S"],
+    [500, "m", "M"],
+    [1000, "l", "L"],
+    [Infinity, "xl", "XL"],
+  ];
+
+  const ERRORS = {
+    access: "Kein Zugriff auf die Diff-Größe. Hinterlege einen GitHub-Token in den Optionen von gh-pr-compass.",
+    auth: "Der GitHub-Token ist ungültig oder abgelaufen (Optionen von gh-pr-compass).",
+    rate: "GitHub-API-Limit erreicht. Mit einem Token in den Optionen ist das Limit viel höher.",
+    other: "Die Diff-Größe konnte nicht geladen werden.",
+  };
+
+  function fmt(n) {
+    return n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString("de-DE");
+  }
+
+  function createCell(li) {
+    const container = li.querySelector('[class*="metadataContainer"]');
+    const template = container && container.querySelector('[class*="metadataCell"]');
+    const cell = document.createElement("div");
+    cell.className = `${template ? template.className + " " : ""}ghprc-stats`;
+    if (container) container.prepend(cell);
+    else li.append(cell);
+    return cell;
+  }
+
+  function renderCell(cell, data) {
+    if (!data) {
+      cell.replaceChildren(h("span", { class: "ghprc-muted" }, "…"));
+      cell.title = "Diff-Größe wird geladen";
+      return;
+    }
+    cell.dataset.done = "1";
+    if (data.error) {
+      cell.replaceChildren(h("span", { class: "ghprc-muted" }, "±?"));
+      cell.title = ERRORS[data.error] || ERRORS.other;
+      return;
+    }
+    const lines = data.additions + data.deletions;
+    const [, cls, label] = SIZES.find(([max]) => lines < max);
+    cell.title = `${data.changedFiles} ${data.changedFiles === 1 ? "Datei" : "Dateien"} geändert · ${data.additions} Zeilen hinzugefügt · ${data.deletions} Zeilen entfernt`;
+    cell.replaceChildren(
+      h("span", { class: `ghprc-size ghprc-size-${cls}` }, label),
+      h("span", { class: "ghprc-files", html: ICONS.file }, fmt(data.changedFiles)),
+      h("span", { class: "ghprc-add" }, `+${fmt(data.additions)}`),
+      h("span", { class: "ghprc-del" }, `−${fmt(data.deletions)}`)
+    );
+  }
+
+  function decorateRows() {
+    if (!repoFromPath()) return;
+    const want = new Map(); // repo -> numbers
+    for (const link of document.querySelectorAll('a[data-testid="listitem-title-link"]')) {
+      const m = new URL(link.href, location.href).pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
+      const li = link.closest("li");
+      if (!m || !li) continue;
+      const repo = `${m[1]}/${m[2]}`;
+      const key = `${repo}#${m[3]}`;
+
+      let cell = li.querySelector(".ghprc-stats");
+      if (cell && cell.dataset.key === key && (cell.dataset.done || !stats.has(key))) continue;
+      if (!cell) cell = createCell(li);
+      if (cell.dataset.key !== key) {
+        cell.dataset.key = key;
+        delete cell.dataset.done;
+      }
+      renderCell(cell, stats.get(key));
+
+      if (!stats.has(key) && !inflight.has(key)) {
+        inflight.add(key);
+        if (!want.has(repo)) want.set(repo, []);
+        want.get(repo).push(Number(m[3]));
+      }
+    }
+    for (const [repo, numbers] of want) fetchStats(repo, numbers);
+  }
+
+  async function fetchStats(repo, numbers) {
+    const res = await send({ type: "stats", repo, numbers });
+    for (const n of numbers) {
+      const key = `${repo}#${n}`;
+      inflight.delete(key);
+      const data = res && res.data && res.data[n];
+      stats.set(key, data || { error: (res && res.error) || "other" });
+    }
+    decorateRows();
+  }
+
+  // ------------------------------------------------------------- lifecycle
+
+  let lastHref = null;
+  let decorateTimer = null;
+
+  function scheduleDecorate() {
+    if (decorateTimer) return;
+    decorateTimer = setTimeout(() => {
+      decorateTimer = null;
+      decorateRows();
+    }, 150);
+  }
+
+  function tick() {
+    const repo = repoFromPath();
+    if (repo && !host) {
+      buildUI();
+      loadSaved();
+      if (sessionStorage.getItem("ghprc-open")) setOpen(true);
+    }
+    if (host) {
+      if (!host.isConnected) document.body.append(host);
+      host.style.display = repo ? "" : "none";
+      document.documentElement.classList.toggle("ghprc-sheet-open", !!repo && ui.root.classList.contains("open"));
+    }
+    if (location.href !== lastHref) {
+      lastHref = location.href;
+      if (repo && host) {
+        onRepo(repo);
+        if (ui.root.classList.contains("open")) syncFromPage();
+      }
+      scheduleDecorate();
+    }
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && Object.keys(changes).some((k) => k.startsWith("filter:")) && host) loadSaved();
+    if (area === "local" && changes.token) {
+      stats.clear();
+      document.querySelectorAll(".ghprc-stats").forEach((c) => delete c.dataset.done);
+      scheduleDecorate();
+    }
+  });
+
+  new MutationObserver(scheduleDecorate).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(tick, 400);
+  tick();
+})();
