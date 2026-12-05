@@ -1,0 +1,559 @@
+{
+  "extDescription": {
+    "message": "Filter-Formular mit gespeicherten Filtern und die Diff-Größe jedes PRs in der GitHub-Pull-Request-Liste."
+  },
+  "settingsTitle": {
+    "message": "gh-pr-compass: Einstellungen"
+  },
+  "secStatus": {
+    "message": "Status"
+  },
+  "secPeople": {
+    "message": "Personen"
+  },
+  "secReviews": {
+    "message": "Reviews & Checks"
+  },
+  "secLabels": {
+    "message": "Labels & Planung"
+  },
+  "secBranches": {
+    "message": "Branches"
+  },
+  "secDates": {
+    "message": "Zeitraum"
+  },
+  "secText": {
+    "message": "Text & Sortierung"
+  },
+  "secExtra": {
+    "message": "Weitere Qualifier"
+  },
+  "any": {
+    "message": "Egal"
+  },
+  "fState": {
+    "message": "Status"
+  },
+  "stateAll": {
+    "message": "Alle"
+  },
+  "stateOpen": {
+    "message": "Offen"
+  },
+  "stateClosed": {
+    "message": "Geschlossen"
+  },
+  "stateMerged": {
+    "message": "Gemerged"
+  },
+  "stateUnmerged": {
+    "message": "Nicht gemerged"
+  },
+  "fDraft": {
+    "message": "Draft"
+  },
+  "draftOnly": {
+    "message": "Nur Drafts"
+  },
+  "draftNone": {
+    "message": "Keine Drafts"
+  },
+  "fAuthor": {
+    "message": "Autor"
+  },
+  "fExcludeAuthors": {
+    "message": "Autor ausschließen"
+  },
+  "subExcludeAuthors": {
+    "message": "PRs dieser Personen ausblenden. Enter fügt hinzu."
+  },
+  "phLogin": {
+    "message": "Login eingeben…"
+  },
+  "phLoginShort": {
+    "message": "Login"
+  },
+  "fAssignee": {
+    "message": "Assignee"
+  },
+  "noAssignee": {
+    "message": "Ohne Assignee"
+  },
+  "fInvolves": {
+    "message": "Beteiligt"
+  },
+  "subInvolves": {
+    "message": "Autor, Assignee, erwähnt oder kommentiert"
+  },
+  "fCommenter": {
+    "message": "Kommentiert von"
+  },
+  "fMentions": {
+    "message": "Erwähnt"
+  },
+  "fReview": {
+    "message": "Review-Status"
+  },
+  "reviewNone": {
+    "message": "Noch kein Review"
+  },
+  "reviewRequired": {
+    "message": "Review erforderlich"
+  },
+  "reviewApproved": {
+    "message": "Approved"
+  },
+  "reviewChanges": {
+    "message": "Änderungen angefordert"
+  },
+  "fChecks": {
+    "message": "Checks"
+  },
+  "checksSuccess": {
+    "message": "Erfolgreich"
+  },
+  "checksFailure": {
+    "message": "Fehlgeschlagen"
+  },
+  "checksPending": {
+    "message": "Laufen noch"
+  },
+  "fReviewRequested": {
+    "message": "Review angefragt bei"
+  },
+  "fReviewedBy": {
+    "message": "Reviewt von"
+  },
+  "fTeamReview": {
+    "message": "Team-Review angefragt"
+  },
+  "fLabels": {
+    "message": "Labels"
+  },
+  "subLabels": {
+    "message": "Alle müssen zutreffen. Enter fügt hinzu."
+  },
+  "noLabel": {
+    "message": "Ohne Label"
+  },
+  "phLabel": {
+    "message": "Label eingeben…"
+  },
+  "fExcludeLabels": {
+    "message": "Labels ausschließen"
+  },
+  "fMilestone": {
+    "message": "Milestone"
+  },
+  "noMilestone": {
+    "message": "Ohne Milestone"
+  },
+  "fProject": {
+    "message": "Projekt"
+  },
+  "fLinked": {
+    "message": "Verknüpftes Issue"
+  },
+  "linkedYes": {
+    "message": "Mit Issue"
+  },
+  "linkedNo": {
+    "message": "Ohne Issue"
+  },
+  "fBase": {
+    "message": "Ziel-Branch (base)"
+  },
+  "fHead": {
+    "message": "Quell-Branch (head)"
+  },
+  "fCreated": {
+    "message": "Erstellt"
+  },
+  "fUpdated": {
+    "message": "Aktualisiert"
+  },
+  "fMerged": {
+    "message": "Gemerged"
+  },
+  "fClosed": {
+    "message": "Geschlossen"
+  },
+  "opOn": {
+    "message": "am"
+  },
+  "opFrom": {
+    "message": "ab"
+  },
+  "opUntil": {
+    "message": "bis"
+  },
+  "opAfter": {
+    "message": "nach"
+  },
+  "opBefore": {
+    "message": "vor"
+  },
+  "dateCompare": {
+    "message": "$P1$: Vergleich",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fText": {
+    "message": "Freitext"
+  },
+  "phText": {
+    "message": "z. B. ABC-123"
+  },
+  "fExcludeText": {
+    "message": "Titel enthält nicht"
+  },
+  "subExcludeText": {
+    "message": "PRs mit diesem Wort oder dieser Wortgruppe ausblenden (NOT …). Enter fügt hinzu."
+  },
+  "phPhrase": {
+    "message": "Wort oder Wortgruppe…"
+  },
+  "fIn": {
+    "message": "Suchen in"
+  },
+  "inAll": {
+    "message": "Überall"
+  },
+  "inTitle": {
+    "message": "Titel"
+  },
+  "inBody": {
+    "message": "Beschreibung"
+  },
+  "inComments": {
+    "message": "Kommentaren"
+  },
+  "fComments": {
+    "message": "Anzahl Kommentare"
+  },
+  "phComments": {
+    "message": ">5 oder 1..3"
+  },
+  "fSort": {
+    "message": "Sortierung"
+  },
+  "sortDefault": {
+    "message": "Standard (neueste zuerst)"
+  },
+  "sortNewest": {
+    "message": "Neueste zuerst"
+  },
+  "sortOldest": {
+    "message": "Älteste zuerst"
+  },
+  "sortUpdated": {
+    "message": "Zuletzt aktualisiert"
+  },
+  "sortStale": {
+    "message": "Am längsten nicht aktualisiert"
+  },
+  "sortMostComments": {
+    "message": "Meiste Kommentare"
+  },
+  "sortFewestComments": {
+    "message": "Wenigste Kommentare"
+  },
+  "sortThumbs": {
+    "message": "Meiste 👍"
+  },
+  "fExtra": {
+    "message": "Vom Formular nicht abgebildet"
+  },
+  "subExtra": {
+    "message": "Wird unverändert übernommen, z. B. label:a,b oder created:2026-01-01..2026-02-01"
+  },
+  "meTitle": {
+    "message": "Mich selbst einsetzen"
+  },
+  "removeChip": {
+    "message": "$P1$ entfernen",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "filtering": {
+    "message": "Filtere…"
+  },
+  "applyFilter": {
+    "message": "Filter anwenden: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allRepos": {
+    "message": "alle Repos"
+  },
+  "rename": {
+    "message": "Umbenennen"
+  },
+  "renameNamed": {
+    "message": "$P1$ umbenennen",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "newName": {
+    "message": "Neuer Name"
+  },
+  "delete": {
+    "message": "Löschen"
+  },
+  "deleteNamed": {
+    "message": "$P1$ löschen",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteConfirmTitle": {
+    "message": "Zum Löschen erneut klicken"
+  },
+  "deleteConfirm": {
+    "message": "Nochmal klicken, um „$P1$“ zu löschen",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleted": {
+    "message": "„$P1$“ gelöscht",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "updated": {
+    "message": "„$P1$“ aktualisiert",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "saved": {
+    "message": "„$P1$“ gespeichert",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "openSheet": {
+    "message": "PR-Filter öffnen"
+  },
+  "close": {
+    "message": "Schließen"
+  },
+  "closeTitle": {
+    "message": "Schließen (Esc)"
+  },
+  "noSaved": {
+    "message": "Noch keine Filter gespeichert."
+  },
+  "phSaveName": {
+    "message": "Name, z. B. „Kleine PRs zum Reviewen“"
+  },
+  "saveNameLabel": {
+    "message": "Name des Filters"
+  },
+  "save": {
+    "message": "Speichern"
+  },
+  "saveScoped": {
+    "message": "Nur für $P1$ speichern",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sheetTitle": {
+    "message": "PR-Filter"
+  },
+  "savedFilters": {
+    "message": "Gespeicherte Filter"
+  },
+  "query": {
+    "message": "Suchanfrage"
+  },
+  "queryHint": {
+    "message": "editierbar · Enter filtert"
+  },
+  "reset": {
+    "message": "Zurücksetzen"
+  },
+  "apply": {
+    "message": "Filtern"
+  },
+  "errAccess": {
+    "message": "Kein Zugriff auf die Diff-Größe. Hinterlege einen GitHub-Token in den Optionen von gh-pr-compass."
+  },
+  "errAuth": {
+    "message": "Der GitHub-Token ist ungültig oder abgelaufen (Optionen von gh-pr-compass)."
+  },
+  "errRate": {
+    "message": "GitHub-API-Limit erreicht. Mit einem Token in den Optionen ist das Limit viel höher."
+  },
+  "errOther": {
+    "message": "Die Diff-Größe konnte nicht geladen werden."
+  },
+  "loadingDiff": {
+    "message": "Diff-Größe wird geladen"
+  },
+  "diffTitleOne": {
+    "message": "$P1$ Datei geändert · $P2$ Zeilen hinzugefügt · $P3$ Zeilen entfernt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "diffTitleMany": {
+    "message": "$P1$ Dateien geändert · $P2$ Zeilen hinzugefügt · $P3$ Zeilen entfernt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "optTokenHeading": {
+    "message": "GitHub-Token"
+  },
+  "optTokenIntro": {
+    "message": "Die Anzahl geänderter Dateien und Zeilen steht nicht in der PR-Liste, die Erweiterung holt sie über die GitHub-API. Für private Repositories braucht sie dafür einen Token. Ohne Token klappt es nur für öffentliche Repositories und höchstens 60 Anfragen pro Stunde."
+  },
+  "optTokenLabel": {
+    "message": "Personal Access Token"
+  },
+  "optTokenPlaceholder": {
+    "message": "github_pat_… oder ghp_…"
+  },
+  "optShow": {
+    "message": "Anzeigen"
+  },
+  "optHide": {
+    "message": "Verbergen"
+  },
+  "optSaveCheck": {
+    "message": "Speichern und prüfen"
+  },
+  "optRemove": {
+    "message": "Entfernen"
+  },
+  "optWhich": {
+    "message": "Welchen Token brauche ich?"
+  },
+  "optOneToken": {
+    "message": "Du brauchst <strong>einen</strong> Token, eine der beiden Varianten:"
+  },
+  "optFineGrained": {
+    "message": "<strong>Fine-grained Token</strong> (empfohlen): unter <a href=\"https://github.com/settings/personal-access-tokens/new\" target=\"_blank\" rel=\"noopener\">Settings → Developer settings → Fine-grained tokens</a> die Organisation als Resource owner wählen, die Repositories auswählen und <em>Pull requests: Read-only</em> vergeben (Metadata: Read-only kommt automatisch). Je nach Einstellung der Organisation muss ein Admin den Token noch genehmigen."
+  },
+  "optClassic": {
+    "message": "<strong>oder</strong> ein <strong>Classic Token</strong> mit Scope <code>repo</code> (wird nur lesend genutzt). Nutzt eure Organisation SAML-SSO, gib ihn danach in der Token-Liste über „Configure SSO“ für die Organisation frei."
+  },
+  "optStorageNote": {
+    "message": "Der Token bleibt lokal in diesem Browser (<code>chrome.storage.local</code>) und wird nur an <code>api.github.com</code> gesendet."
+  },
+  "optFiltersHeading": {
+    "message": "Gespeicherte Filter"
+  },
+  "optFiltersIntro": {
+    "message": "Filter werden mit deinem Chrome-Profil synchronisiert. Hier kannst du sie als Datei sichern oder auf einem anderen Rechner einspielen."
+  },
+  "optExport": {
+    "message": "Exportieren"
+  },
+  "optImport": {
+    "message": "Importieren"
+  },
+  "optTokenSaved": {
+    "message": "Token ist gespeichert."
+  },
+  "optEnterToken": {
+    "message": "Bitte einen Token eingeben."
+  },
+  "optChecking": {
+    "message": "Prüfe…"
+  },
+  "optSavedAs": {
+    "message": "Gespeichert. Angemeldet als $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optNotSaved": {
+    "message": "Nicht gespeichert: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optRemoved": {
+    "message": "Token entfernt."
+  },
+  "optExported": {
+    "message": "$P1$ Filter exportiert.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optImported": {
+    "message": "$P1$ Filter importiert.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optBadFile": {
+    "message": "Die Datei ist kein gültiger Export."
+  },
+  "optErrAuth": {
+    "message": "Token ungültig oder abgelaufen."
+  },
+  "optErrAccess": {
+    "message": "Token wird abgelehnt (fehlende Rechte oder SSO nicht freigegeben)."
+  },
+  "optErrRate": {
+    "message": "API-Limit erreicht, bitte später nochmal prüfen."
+  },
+  "optErrOther": {
+    "message": "GitHub ist gerade nicht erreichbar."
+  }
+}

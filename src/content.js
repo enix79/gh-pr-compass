@@ -6,6 +6,8 @@
   window.__ghprcLoaded = true;
 
   const Q = globalThis.GhprcQuery;
+  const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String)) || key;
+  const LANG = chrome.i18n.getUILanguage();
   const DEFAULT_QUERY = "is:pr is:open";
   const INPUT_SELECTORS = [
     "#repo-pulls-dashboard-filter-input",
@@ -121,101 +123,101 @@
 
   // ----------------------------------------------------------- form fields
 
-  const STATE_OPTS = [["", "Alle"], ["open", "Offen"], ["closed", "Geschlossen"], ["merged", "Gemerged"], ["unmerged", "Nicht gemerged"]];
-  const ANY = ["", "Egal"];
+  const STATE_OPTS = [["", t("stateAll")], ["open", t("stateOpen")], ["closed", t("stateClosed")], ["merged", t("stateMerged")], ["unmerged", t("stateUnmerged")]];
+  const ANY = ["", t("any")];
 
   const SECTIONS = [
     {
-      title: "Status",
+      title: t("secStatus"),
       fields: [
-        { key: "state", label: "Status", type: "select", options: STATE_OPTS },
-        { key: "draft", label: "Draft", type: "select", options: [ANY, ["true", "Nur Drafts"], ["false", "Keine Drafts"]] },
+        { key: "state", label: t("fState"), type: "select", options: STATE_OPTS },
+        { key: "draft", label: t("fDraft"), type: "select", options: [ANY, ["true", t("draftOnly")], ["false", t("draftNone")]] },
       ],
     },
     {
-      title: "Personen",
+      title: t("secPeople"),
       fields: [
-        { key: "author", label: "Autor", type: "user" },
-        { key: "excludeAuthors", label: "Autor ausschließen", sub: "PRs dieser Personen ausblenden. Enter fügt hinzu.", type: "chips", list: "users", placeholder: "Login eingeben…", wide: true, exclude: true },
-        { key: "assignee", label: "Assignee", type: "user", no: ["noAssignee", "Ohne Assignee"] },
-        { key: "involves", label: "Beteiligt", type: "user", sub: "Autor, Assignee, erwähnt oder kommentiert" },
-        { key: "commenter", label: "Kommentiert von", type: "user" },
-        { key: "mentions", label: "Erwähnt", type: "user" },
+        { key: "author", label: t("fAuthor"), type: "user" },
+        { key: "excludeAuthors", label: t("fExcludeAuthors"), sub: t("subExcludeAuthors"), type: "chips", list: "users", placeholder: t("phLogin"), wide: true, exclude: true },
+        { key: "assignee", label: t("fAssignee"), type: "user", no: ["noAssignee", t("noAssignee")] },
+        { key: "involves", label: t("fInvolves"), type: "user", sub: t("subInvolves") },
+        { key: "commenter", label: t("fCommenter"), type: "user" },
+        { key: "mentions", label: t("fMentions"), type: "user" },
       ],
     },
     {
-      title: "Reviews & Checks",
+      title: t("secReviews"),
       fields: [
         {
           key: "review",
-          label: "Review-Status",
+          label: t("fReview"),
           type: "select",
-          options: [ANY, ["none", "Noch kein Review"], ["required", "Review erforderlich"], ["approved", "Approved"], ["changes_requested", "Änderungen angefordert"]],
+          options: [ANY, ["none", t("reviewNone")], ["required", t("reviewRequired")], ["approved", t("reviewApproved")], ["changes_requested", t("reviewChanges")]],
         },
-        { key: "status", label: "Checks", type: "select", options: [ANY, ["success", "Erfolgreich"], ["failure", "Fehlgeschlagen"], ["pending", "Laufen noch"]] },
-        { key: "reviewRequested", label: "Review angefragt bei", type: "user" },
-        { key: "reviewedBy", label: "Reviewt von", type: "user" },
-        { key: "teamReviewRequested", label: "Team-Review angefragt", type: "text", placeholder: "org/team", wide: true },
+        { key: "status", label: t("fChecks"), type: "select", options: [ANY, ["success", t("checksSuccess")], ["failure", t("checksFailure")], ["pending", t("checksPending")]] },
+        { key: "reviewRequested", label: t("fReviewRequested"), type: "user" },
+        { key: "reviewedBy", label: t("fReviewedBy"), type: "user" },
+        { key: "teamReviewRequested", label: t("fTeamReview"), type: "text", placeholder: "org/team", wide: true },
       ],
     },
     {
-      title: "Labels & Planung",
+      title: t("secLabels"),
       fields: [
-        { key: "labels", label: "Labels", sub: "Alle müssen zutreffen. Enter fügt hinzu.", type: "chips", list: "labels", wide: true, no: ["noLabel", "Ohne Label"] },
-        { key: "excludeLabels", label: "Labels ausschließen", type: "chips", list: "labels", wide: true, exclude: true },
-        { key: "milestone", label: "Milestone", type: "text", list: "milestones", no: ["noMilestone", "Ohne Milestone"] },
-        { key: "project", label: "Projekt", type: "text", placeholder: "org/1" },
-        { key: "linked", label: "Verknüpftes Issue", type: "select", options: [ANY, ["issue", "Mit Issue"], ["none", "Ohne Issue"]] },
+        { key: "labels", label: t("fLabels"), sub: t("subLabels"), type: "chips", list: "labels", wide: true, no: ["noLabel", t("noLabel")] },
+        { key: "excludeLabels", label: t("fExcludeLabels"), type: "chips", list: "labels", wide: true, exclude: true },
+        { key: "milestone", label: t("fMilestone"), type: "text", list: "milestones", no: ["noMilestone", t("noMilestone")] },
+        { key: "project", label: t("fProject"), type: "text", placeholder: "org/1" },
+        { key: "linked", label: t("fLinked"), type: "select", options: [ANY, ["issue", t("linkedYes")], ["none", t("linkedNo")]] },
       ],
     },
     {
-      title: "Branches",
+      title: t("secBranches"),
       fields: [
-        { key: "base", label: "Ziel-Branch (base)", type: "text", placeholder: "main" },
-        { key: "head", label: "Quell-Branch (head)", type: "text" },
+        { key: "base", label: t("fBase"), type: "text", placeholder: "main" },
+        { key: "head", label: t("fHead"), type: "text" },
       ],
     },
     {
-      title: "Zeitraum",
+      title: t("secDates"),
       fields: [
-        { key: "created", label: "Erstellt", type: "date" },
-        { key: "updated", label: "Aktualisiert", type: "date" },
-        { key: "merged", label: "Gemerged", type: "date" },
-        { key: "closed", label: "Geschlossen", type: "date" },
+        { key: "created", label: t("fCreated"), type: "date" },
+        { key: "updated", label: t("fUpdated"), type: "date" },
+        { key: "merged", label: t("fMerged"), type: "date" },
+        { key: "closed", label: t("fClosed"), type: "date" },
       ],
     },
     {
-      title: "Text & Sortierung",
+      title: t("secText"),
       fields: [
-        { key: "text", label: "Freitext", type: "text", wide: true, placeholder: "z. B. DESY-1826" },
-        { key: "excludeText", label: "Titel enthält nicht", sub: "PRs mit diesem Wort oder dieser Wortgruppe ausblenden (NOT …). Enter fügt hinzu.", type: "chips", placeholder: "Wort oder Wortgruppe…", wide: true, exclude: true },
-        { key: "in", label: "Suchen in", type: "select", options: [["", "Überall"], ["title", "Titel"], ["body", "Beschreibung"], ["comments", "Kommentaren"]] },
-        { key: "comments", label: "Anzahl Kommentare", type: "text", placeholder: ">5 oder 1..3" },
+        { key: "text", label: t("fText"), type: "text", wide: true, placeholder: t("phText") },
+        { key: "excludeText", label: t("fExcludeText"), sub: t("subExcludeText"), type: "chips", placeholder: t("phPhrase"), wide: true, exclude: true },
+        { key: "in", label: t("fIn"), type: "select", options: [["", t("inAll")], ["title", t("inTitle")], ["body", t("inBody")], ["comments", t("inComments")]] },
+        { key: "comments", label: t("fComments"), type: "text", placeholder: t("phComments") },
         {
           key: "sort",
-          label: "Sortierung",
+          label: t("fSort"),
           type: "select",
           wide: true,
           options: [
-            ["", "Standard (neueste zuerst)"],
-            ["created-desc", "Neueste zuerst"],
-            ["created-asc", "Älteste zuerst"],
-            ["updated-desc", "Zuletzt aktualisiert"],
-            ["updated-asc", "Am längsten nicht aktualisiert"],
-            ["comments-desc", "Meiste Kommentare"],
-            ["comments-asc", "Wenigste Kommentare"],
-            ["reactions-+1-desc", "Meiste 👍"],
+            ["", t("sortDefault")],
+            ["created-desc", t("sortNewest")],
+            ["created-asc", t("sortOldest")],
+            ["updated-desc", t("sortUpdated")],
+            ["updated-asc", t("sortStale")],
+            ["comments-desc", t("sortMostComments")],
+            ["comments-asc", t("sortFewestComments")],
+            ["reactions-+1-desc", t("sortThumbs")],
           ],
         },
       ],
     },
     {
-      title: "Weitere Qualifier",
+      title: t("secExtra"),
       fields: [
         {
           key: "extra",
-          label: "Vom Formular nicht abgebildet",
-          sub: "Wird unverändert übernommen, z. B. label:a,b oder created:2026-01-01..2026-02-01",
+          label: t("fExtra"),
+          sub: t("subExtra"),
           type: "text",
           wide: true,
         },
@@ -223,7 +225,7 @@
     },
   ];
 
-  const DATE_OPS = [["=", "am"], [">=", "ab"], ["<=", "bis"], [">", "nach"], ["<", "vor"]];
+  const DATE_OPS = [["=", t("opOn")], [">=", t("opFrom")], ["<=", t("opUntil")], [">", t("opAfter")], ["<", t("opBefore")]];
 
   // ------------------------------------------------------------------ sheet
 
@@ -247,13 +249,13 @@
         h("input", { id, name: field.key, type: "text", placeholder: field.placeholder || "", list: field.list ? `ghprc-dl-${field.list}` : false, autocomplete: "off", spellcheck: "false" })
       );
     } else if (field.type === "user") {
-      const input = h("input", { id, name: field.key, type: "text", list: "ghprc-dl-users", autocomplete: "off", spellcheck: "false", placeholder: "Login" });
+      const input = h("input", { id, name: field.key, type: "text", list: "ghprc-dl-users", autocomplete: "off", spellcheck: "false", placeholder: t("phLoginShort") });
       const me = h(
         "button",
         {
           type: "button",
           class: "btn small me-btn",
-          title: "Mich selbst einsetzen",
+          title: t("meTitle"),
           onclick: () => {
             input.value = input.value === "@me" ? "" : "@me";
             input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -267,14 +269,14 @@
         h(
           "div",
           { class: "input-row" },
-          h("select", { name: `${field.key}.op`, "aria-label": `${field.label}: Vergleich` }, DATE_OPS.map(([v, t]) => h("option", { value: v }, t))),
+          h("select", { name: `${field.key}.op`, "aria-label": t("dateCompare", field.label) }, DATE_OPS.map(([v, t]) => h("option", { value: v }, t))),
           h("input", { id: `${id}-date`, name: `${field.key}.date`, type: "date" })
         )
       );
     } else if (field.type === "chips") {
       chipValues[field.key] = [];
       const box = h("div", { class: "chips", "data-key": field.key });
-      const input = h("input", { id: `${id}-input`, type: "text", list: field.list ? `ghprc-dl-${field.list}` : false, autocomplete: "off", spellcheck: "false", placeholder: field.placeholder || "Label eingeben…" });
+      const input = h("input", { id: `${id}-input`, type: "text", list: field.list ? `ghprc-dl-${field.list}` : false, autocomplete: "off", spellcheck: "false", placeholder: field.placeholder || t("phLabel") });
       const commit = () => {
         const v = input.value.trim().replace(/^"|"$/g, "");
         if (v && !chipValues[field.key].includes(v)) {
@@ -327,7 +329,7 @@
           "button",
           {
             type: "button",
-            "aria-label": `${value} entfernen`,
+            "aria-label": t("removeChip", value),
             onclick: () => {
               chipValues[key] = chipValues[key].filter((v) => v !== value);
               renderChips(key);
@@ -409,7 +411,7 @@
   async function runFilter(query) {
     query = (query || "").trim() || DEFAULT_QUERY;
     ui.preview.value = query;
-    setStatus("Filtere…");
+    setStatus(t("filtering"));
     await applyToPage(query);
     setStatus("");
   }
@@ -423,7 +425,7 @@
     savedFilters = Object.entries(all)
       .filter(([k]) => k.startsWith("filter:"))
       .map(([, v]) => v)
-      .sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
+      .sort((a, b) => a.name.localeCompare(b.name, LANG, { sensitivity: "base" }));
     renderSaved();
   }
 
@@ -447,7 +449,7 @@
       {
         type: "button",
         class: "saved-apply",
-        title: `Filter anwenden: ${filter.query}`,
+        title: t("applyFilter", filter.query),
         "aria-current": active ? "true" : false,
         onclick: () => {
           fillForm(Q.parse(filter.query));
@@ -455,15 +457,15 @@
           renderSaved();
         },
       },
-      h("span", { class: "saved-name" }, h("span", {}, filter.name), h("span", { class: "scope" }, filter.repo ? filter.repo.split("/")[1] : "alle Repos")),
+      h("span", { class: "saved-name" }, h("span", {}, filter.name), h("span", { class: "scope" }, filter.repo ? filter.repo.split("/")[1] : t("allRepos"))),
       h("span", { class: "saved-query" }, filter.query)
     );
 
     const rename = h("button", {
       type: "button",
       class: "icon-btn",
-      title: "Umbenennen",
-      "aria-label": `${filter.name} umbenennen`,
+      title: t("rename"),
+      "aria-label": t("renameNamed", filter.name),
       html: ICONS.pencil,
       onclick: () => startRename(li, filter),
     });
@@ -472,24 +474,24 @@
     const del = h("button", {
       type: "button",
       class: "icon-btn",
-      title: "Löschen",
-      "aria-label": `${filter.name} löschen`,
+      title: t("delete"),
+      "aria-label": t("deleteNamed", filter.name),
       html: ICONS.trash,
       onclick: async () => {
         if (!armed) {
           armed = true;
           del.style.color = "var(--danger)";
-          del.title = "Zum Löschen erneut klicken";
-          setStatus(`Nochmal klicken, um „${filter.name}“ zu löschen`);
+          del.title = t("deleteConfirmTitle");
+          setStatus(t("deleteConfirm", filter.name));
           setTimeout(() => {
             armed = false;
             del.style.color = "";
-            del.title = "Löschen";
+            del.title = t("delete");
           }, 3000);
           return;
         }
         await chrome.storage.sync.remove(`filter:${filter.id}`);
-        setStatus(`„${filter.name}“ gelöscht`);
+        setStatus(t("deleted", filter.name));
       },
     });
 
@@ -498,7 +500,7 @@
   }
 
   function startRename(li, filter) {
-    const input = h("input", { type: "text", class: "saved-rename", value: filter.name, "aria-label": "Neuer Name" });
+    const input = h("input", { type: "text", class: "saved-rename", value: filter.name, "aria-label": t("newName") });
     let done = false;
     const finish = async (save) => {
       if (done) return;
@@ -540,7 +542,7 @@
       [`filter:${id}`]: { id, name, query, repo, createdAt: existing?.createdAt || Date.now() },
     });
     ui.saveName.value = "";
-    setStatus(existing ? `„${name}“ aktualisiert` : `„${name}“ gespeichert`);
+    setStatus(t(existing ? "updated" : "saved", name));
   }
 
   // ------------------------------------------------------------ suggestions
@@ -571,26 +573,26 @@
     ui.fab = h("button", {
       type: "button",
       class: "fab",
-      title: "PR-Filter öffnen",
-      "aria-label": "PR-Filter öffnen",
+      title: t("openSheet"),
+      "aria-label": t("openSheet"),
       "aria-expanded": "false",
       html: ICONS.compass,
       onclick: () => setOpen(true),
     });
 
     ui.repoLabel = h("span", { class: "repo" });
-    ui.closeBtn = h("button", { type: "button", class: "icon-btn", "aria-label": "Schließen", title: "Schließen (Esc)", html: ICONS.close, onclick: () => setOpen(false) });
+    ui.closeBtn = h("button", { type: "button", class: "icon-btn", "aria-label": t("close"), title: t("closeTitle"), html: ICONS.close, onclick: () => setOpen(false) });
 
     // Saved filters
     ui.savedList = h("ul", { class: "saved-list" });
-    ui.savedEmpty = h("p", { class: "hint" }, "Noch keine Filter gespeichert.");
-    ui.saveName = h("input", { type: "text", placeholder: "Name, z. B. „Kleine PRs zum Reviewen“", "aria-label": "Name des Filters", autocomplete: "off" });
+    ui.savedEmpty = h("p", { class: "hint" }, t("noSaved"));
+    ui.saveName = h("input", { type: "text", placeholder: t("phSaveName"), "aria-label": t("saveNameLabel"), autocomplete: "off" });
     ui.saveScoped = h("input", { type: "checkbox", checked: true });
     ui.scopeLabel = h("span");
     const saveForm = h(
       "form",
       { class: "save-form", onsubmit: saveCurrent },
-      h("div", { class: "save-row" }, ui.saveName, h("button", { type: "submit", class: "btn" }, "Speichern")),
+      h("div", { class: "save-row" }, ui.saveName, h("button", { type: "submit", class: "btn" }, t("save"))),
       h("label", { class: "check" }, ui.saveScoped, ui.scopeLabel)
     );
 
@@ -627,25 +629,25 @@
 
     const sheet = h(
       "aside",
-      { class: "sheet", role: "dialog", "aria-label": "PR-Filter" },
-      h("header", { class: "sheet-header" }, h("h2", { html: `${ICONS.compass}PR-Filter` }), ui.repoLabel, ui.closeBtn),
+      { class: "sheet", role: "dialog", "aria-label": t("sheetTitle") },
+      h("header", { class: "sheet-header" }, h("h2", {}, h("span", { html: ICONS.compass }), t("sheetTitle")), ui.repoLabel, ui.closeBtn),
       h(
         "div",
         { class: "sheet-body" },
-        h("section", {}, h("h3", {}, "Gespeicherte Filter"), ui.savedList, ui.savedEmpty, saveForm),
+        h("section", {}, h("h3", {}, t("savedFilters")), ui.savedList, ui.savedEmpty, saveForm),
         h("section", {}, ui.form, ui.dlLabels, ui.dlMilestones, ui.dlUsers)
       ),
       h(
         "footer",
         { class: "sheet-footer" },
-        h("label", { class: "label", for: "ghprc-preview" }, "Suchanfrage", h("span", { class: "sub" }, "editierbar · Enter filtert")),
+        h("label", { class: "label", for: "ghprc-preview" }, t("query"), h("span", { class: "sub" }, t("queryHint"))),
         ui.preview,
         h(
           "div",
           { class: "actions" },
           ui.status,
-          h("button", { type: "button", class: "btn", onclick: () => { fillForm(Q.parse(DEFAULT_QUERY)); onFormChange(); } }, "Zurücksetzen"),
-          h("button", { type: "button", class: "btn primary", onclick: () => runFilter(ui.preview.value) }, "Filtern")
+          h("button", { type: "button", class: "btn", onclick: () => { fillForm(Q.parse(DEFAULT_QUERY)); onFormChange(); } }, t("reset")),
+          h("button", { type: "button", class: "btn primary", onclick: () => runFilter(ui.preview.value) }, t("apply"))
         )
       )
     );
@@ -684,7 +686,7 @@
     if (repo === lastRepo) return;
     lastRepo = repo;
     ui.repoLabel.textContent = repo;
-    ui.scopeLabel.textContent = `Nur für ${repo} speichern`;
+    ui.scopeLabel.textContent = t("saveScoped", repo);
     loadSuggestions(repo);
     renderSaved();
   }
@@ -703,14 +705,14 @@
   ];
 
   const ERRORS = {
-    access: "Kein Zugriff auf die Diff-Größe. Hinterlege einen GitHub-Token in den Optionen von gh-pr-compass.",
-    auth: "Der GitHub-Token ist ungültig oder abgelaufen (Optionen von gh-pr-compass).",
-    rate: "GitHub-API-Limit erreicht. Mit einem Token in den Optionen ist das Limit viel höher.",
-    other: "Die Diff-Größe konnte nicht geladen werden.",
+    access: t("errAccess"),
+    auth: t("errAuth"),
+    rate: t("errRate"),
+    other: t("errOther"),
   };
 
   function fmt(n) {
-    return n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString("de-DE");
+    return n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString(LANG);
   }
 
   function createCell(li) {
@@ -726,7 +728,7 @@
   function renderCell(cell, data) {
     if (!data) {
       cell.replaceChildren(h("span", { class: "ghprc-muted" }, "…"));
-      cell.title = "Diff-Größe wird geladen";
+      cell.title = t("loadingDiff");
       return;
     }
     cell.dataset.done = "1";
@@ -737,7 +739,7 @@
     }
     const lines = data.additions + data.deletions;
     const [, cls, label] = SIZES.find(([max]) => lines < max);
-    cell.title = `${data.changedFiles} ${data.changedFiles === 1 ? "Datei" : "Dateien"} geändert · ${data.additions} Zeilen hinzugefügt · ${data.deletions} Zeilen entfernt`;
+    cell.title = t(data.changedFiles === 1 ? "diffTitleOne" : "diffTitleMany", fmt(data.changedFiles), fmt(data.additions), fmt(data.deletions));
     cell.replaceChildren(
       h("span", { class: `ghprc-size ghprc-size-${cls}` }, label),
       h("span", { class: "ghprc-files", html: ICONS.file }, fmt(data.changedFiles)),
