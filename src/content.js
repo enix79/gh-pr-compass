@@ -53,6 +53,8 @@
       '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Zm1.414 1.06a.25.25 0 0 0-.354 0L10.811 3.75l1.439 1.44 1.263-1.263a.25.25 0 0 0 0-.354Zm-2.677 2.32-6.13 6.13a.25.25 0 0 0-.064.108l-.558 1.953 1.953-.558a.25.25 0 0 0 .108-.064l6.13-6.13Z"/></svg>',
     trash:
       '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.75a.25.25 0 0 1 .25-.25h2.5a.25.25 0 0 1 .25.25V3h-3ZM11 3V1.75A1.75 1.75 0 0 0 9.25 0h-2.5A1.75 1.75 0 0 0 5 1.75V3H2.75a.75.75 0 0 0 0 1.5h.58l.81 9.71A1.75 1.75 0 0 0 5.88 16h4.24a1.75 1.75 0 0 0 1.74-1.79l.81-9.71h.58a.75.75 0 0 0 0-1.5Zm-6.17 1.5h6.34l-.8 9.59a.25.25 0 0 1-.25.23H5.88a.25.25 0 0 1-.25-.23Z"/></svg>',
+    chevron:
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>',
     file:
       '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>',
   };
@@ -343,6 +345,49 @@
     }
   }
 
+  // Every category is a collapsible group, closed at first. Its header says
+  // how many of its filters are set, so a closed group still shows them.
+  const groups = [];
+
+  function buildGroup(section) {
+    const count = h("span", { class: "count", hidden: true });
+    const details = h(
+      "details",
+      { class: "group" },
+      h("summary", {}, h("span", { class: "chevron", html: ICONS.chevron }), h("span", { class: "group-title" }, section.title), count),
+      h("div", { class: "group-body" }, section.fields.map(buildField))
+    );
+    details.addEventListener("toggle", syncToggleAll);
+    groups.push({ details, count, section });
+    return details;
+  }
+
+  function isSet(field, f) {
+    const v = f[field.key];
+    const set = Array.isArray(v) ? v.length > 0 : field.type === "date" ? !!v.date : !!v;
+    return set || (field.no ? !!f[field.no[0]] : false);
+  }
+
+  function updateCounts(f) {
+    for (const { count, section } of groups) {
+      const n = section.fields.filter((field) => isSet(field, f)).length;
+      count.hidden = n === 0;
+      count.textContent = t("activeCount", n);
+    }
+  }
+
+  function syncToggleAll() {
+    if (!ui.toggleAll) return;
+    const allOpen = groups.every((g) => g.details.open);
+    ui.toggleAll.textContent = t(allOpen ? "collapseAll" : "expandAll");
+  }
+
+  function toggleAll() {
+    const open = !groups.every((g) => g.details.open);
+    for (const g of groups) g.details.open = open;
+    syncToggleAll();
+  }
+
   function fillForm(filter) {
     const form = ui.form;
     for (const section of SECTIONS) {
@@ -361,6 +406,7 @@
       }
     }
     syncDisabled();
+    updateCounts(filter);
   }
 
   function readForm() {
@@ -391,7 +437,9 @@
 
   function onFormChange() {
     syncDisabled();
-    ui.preview.value = Q.build(readForm());
+    const f = readForm();
+    updateCounts(f);
+    ui.preview.value = Q.build(f);
     renderSaved();
   }
 
@@ -600,11 +648,12 @@
     ui.form = h(
       "form",
       { class: "filters", onsubmit: (e) => { e.preventDefault(); runFilter(ui.preview.value); } },
-      SECTIONS.map((s) => h("fieldset", {}, h("legend", {}, s.title), s.fields.map(buildField)))
+      h("div", { class: "groups" }, SECTIONS.map(buildGroup))
     );
     ui.form.addEventListener("input", onFormChange);
     ui.form.addEventListener("change", onFormChange);
 
+    ui.toggleAll = h("button", { type: "button", class: "link-btn", onclick: toggleAll }, t("expandAll"));
     ui.dlLabels = h("datalist", { id: "ghprc-dl-labels" });
     ui.dlMilestones = h("datalist", { id: "ghprc-dl-milestones" });
     ui.dlUsers = h("datalist", { id: "ghprc-dl-users" });
@@ -635,7 +684,15 @@
         "div",
         { class: "sheet-body" },
         h("section", {}, h("h3", {}, t("savedFilters")), ui.savedList, ui.savedEmpty, saveForm),
-        h("section", {}, ui.form, ui.dlLabels, ui.dlMilestones, ui.dlUsers)
+        h(
+          "section",
+          {},
+          h("div", { class: "section-head" }, h("h3", {}, t("filters")), ui.toggleAll),
+          ui.form,
+          ui.dlLabels,
+          ui.dlMilestones,
+          ui.dlUsers
+        )
       ),
       h(
         "footer",

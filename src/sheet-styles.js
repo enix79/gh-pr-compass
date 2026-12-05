@@ -112,9 +112,34 @@ h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .save-row { display: flex; gap: 8px; }
 .save-row input { flex: 1; }
 
-/* Filter form */
-fieldset { border: 0; margin: 0; padding: 16px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); }
+/* Filter form: one collapsible group per category */
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.section-head h3 { margin: 0; }
+.link-btn { border: 0; background: transparent; color: var(--accent); cursor: pointer; font-size: 12px; font-weight: 500; padding: 2px 4px; border-radius: var(--radius); }
+.link-btn:hover { text-decoration: underline; }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.groups { display: flex; flex-direction: column; gap: 8px; }
+.group { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.group > summary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 8px;
+  list-style: none; cursor: pointer; font-weight: 600; user-select: none;
+}
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary:hover { background: var(--bg-muted); }
+.group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group[open] > summary { border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.chevron { display: inline-flex; color: var(--fg-muted); }
+.chevron svg { width: 16px; height: 16px; transition: transform .15s ease; }
+.group[open] .chevron svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .chevron svg { transition: none; } }
+.count {
+  margin-left: auto; padding: 0 8px; border-radius: 999px;
+  background: var(--bgColor-accent-muted, #ddf4ff); color: var(--accent);
+  font-size: 12px; font-weight: 600; line-height: 20px;
+}
+.group-body { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 16px 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
 .field > label, .field > .label { font-size: 12px; font-weight: 600; }

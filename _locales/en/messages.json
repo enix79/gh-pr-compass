@@ -391,6 +391,23 @@
   "savedFilters": {
     "message": "Saved filters"
   },
+  "filters": {
+    "message": "Filters"
+  },
+  "expandAll": {
+    "message": "Expand all"
+  },
+  "collapseAll": {
+    "message": "Collapse all"
+  },
+  "activeCount": {
+    "message": "$P1$ active",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "query": {
     "message": "Search query"
   },

@@ -391,6 +391,23 @@
   "savedFilters": {
     "message": "Gespeicherte Filter"
   },
+  "filters": {
+    "message": "Filter"
+  },
+  "expandAll": {
+    "message": "Alle aufklappen"
+  },
+  "collapseAll": {
+    "message": "Alle zuklappen"
+  },
+  "activeCount": {
+    "message": "$P1$ aktiv",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "query": {
     "message": "Suchanfrage"
   },

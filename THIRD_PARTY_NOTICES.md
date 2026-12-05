@@ -1,6 +1,6 @@
 # Third-party notices
 
-- The close, pencil, trash and file icons in `src/content.js` are taken from
+- The chevron, close, pencil, trash and file icons in `src/content.js` are taken from
   [Octicons](https://github.com/primer/octicons), MIT License,
   Copyright (c) GitHub Inc.
 - The compass icon in `src/content.js` is based on
