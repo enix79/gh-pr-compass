@@ -424,7 +424,7 @@
     "message": "Apply"
   },
   "errAccess": {
-    "message": "No access to the diff size. Add a GitHub token in the gh-pr-compass options."
+    "message": "No access to the diff size and reviewers. Add a GitHub token in the gh-pr-compass options."
   },
   "errAuth": {
     "message": "The GitHub token is invalid or expired (gh-pr-compass options)."
@@ -433,7 +433,7 @@
     "message": "GitHub API rate limit reached. A token in the options raises the limit a lot."
   },
   "errOther": {
-    "message": "Could not load the diff size."
+    "message": "Could not load the diff size and reviewers."
   },
   "loadingDiff": {
     "message": "Loading diff size"
@@ -466,11 +466,91 @@
       }
     }
   },
+  "loadingReviewers": {
+    "message": "Loading reviewers"
+  },
+  "reviewRequested": {
+    "message": "Review requested"
+  },
+  "reviewCommented": {
+    "message": "Commented"
+  },
+  "reviewDismissed": {
+    "message": "Review dismissed"
+  },
+  "hiddenTeam": {
+    "message": "Team (your token can't see its name)"
+  },
+  "noReviewRequested": {
+    "message": "No review requested yet"
+  },
+  "reviewsNeedToken": {
+    "message": "Reviews already given are only shown with a GitHub token."
+  },
+  "reviewRequiredDraft": {
+    "message": "Review required (draft)"
+  },
+  "reviewBefore": {
+    "message": "previously: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "colTitle": {
+    "message": "Title · number · author"
+  },
+  "colTitleHint": {
+    "message": "Title of the pull request, its number and who opened it (click the name to filter by author)"
+  },
+  "colSize": {
+    "message": "Size"
+  },
+  "colSizeHint": {
+    "message": "Diff size: size class, changed files, added and removed lines (gh-pr-compass)"
+  },
+  "colReviewers": {
+    "message": "Reviewers"
+  },
+  "colReviewersHint": {
+    "message": "Red dot: a review is required (grey ring: for a draft). Then whose review is requested and who has reviewed, with their latest verdict (gh-pr-compass)"
+  },
+  "colStack": {
+    "message": "Stack"
+  },
+  "colStackHint": {
+    "message": "Position in a stack of pull requests that build on each other, e.g. 2/3 (GitHub)"
+  },
+  "colReview": {
+    "message": "Review"
+  },
+  "colReviewHint": {
+    "message": "Review status the branch rules ask for: review required, approved or changes requested. It doesn't say whether anyone was asked (GitHub)"
+  },
+  "colChecks": {
+    "message": "Checks"
+  },
+  "colChecksHint": {
+    "message": "CI checks: passed of all (GitHub)"
+  },
+  "colComments": {
+    "message": "Comments"
+  },
+  "colCommentsHint": {
+    "message": "Number of comments (GitHub)"
+  },
+  "colAssignees": {
+    "message": "Assignee"
+  },
+  "colAssigneesHint": {
+    "message": "Who the pull request is assigned to (GitHub)"
+  },
   "optTokenHeading": {
     "message": "GitHub token"
   },
   "optTokenIntro": {
-    "message": "The number of changed files and lines is not part of the pull request list, so the extension fetches it from the GitHub API. For private repositories it needs a token for that. Without a token it only works for public repositories and at most 60 requests an hour."
+    "message": "The number of changed files and lines, and the reviewers, are not part of the pull request list, so the extension fetches them from the GitHub API. For private repositories it needs a token. Without one it only works for public repositories, for at most 60 requests an hour."
   },
   "optTokenLabel": {
     "message": "Personal access token"

@@ -1,5 +1,6 @@
-// gh-pr-compass: a filter side sheet with saved filters, and the diff size
-// of every pull request, on a repository's pull request list.
+// gh-pr-compass: a filter side sheet with saved filters, the diff size and
+// reviewers of every pull request, and column headings, on a repository's
+// pull request list.
 (() => {
   "use strict";
   if (window.__ghprcLoaded) return;
@@ -55,14 +56,22 @@
       '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.75a.25.25 0 0 1 .25-.25h2.5a.25.25 0 0 1 .25.25V3h-3ZM11 3V1.75A1.75 1.75 0 0 0 9.25 0h-2.5A1.75 1.75 0 0 0 5 1.75V3H2.75a.75.75 0 0 0 0 1.5h.58l.81 9.71A1.75 1.75 0 0 0 5.88 16h4.24a1.75 1.75 0 0 0 1.74-1.79l.81-9.71h.58a.75.75 0 0 0 0-1.5Zm-6.17 1.5h6.34l-.8 9.59a.25.25 0 0 1-.25.23H5.88a.25.25 0 0 1-.25-.23Z"/></svg>',
     chevron:
       '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>',
+    people:
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5a3.5 3.5 0 1 1 5.898 2.549 5.508 5.508 0 0 1 3.034 4.084.75.75 0 1 1-1.482.235 4 4 0 0 0-7.9 0 .75.75 0 0 1-1.482-.236A5.507 5.507 0 0 1 3.102 8.05 3.493 3.493 0 0 1 2 5.5ZM11 4a3.001 3.001 0 0 1 2.22 5.018 5.01 5.01 0 0 1 2.56 3.012.749.749 0 0 1-.885.954.752.752 0 0 1-.549-.514 3.507 3.507 0 0 0-2.522-2.372.75.75 0 0 1-.574-.73v-.352a.75.75 0 0 1 .416-.672A1.5 1.5 0 0 0 11 5.5.75.75 0 0 1 11 4Zm-5.5-.5a2 2 0 1 0-.001 3.999A2 2 0 0 0 5.5 3.5Z"/></svg>',
+    approved:
+      '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 5.2 4.3 6.9 7.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    changes:
+      '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.3 3.3 6.7 6.7M6.7 3.3 3.3 6.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     file:
       '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>',
   };
 
   // ------------------------------------------------------------ GitHub page
 
+  // The list itself (/pulls) and GitHub's views of it, such as
+  // /pulls/<user>, /pulls/assigned/<user> or /pulls/review-requested/<user>.
   function repoFromPath(pathname = location.pathname) {
-    const m = pathname.match(/^\/([^/]+)\/([^/]+)\/pulls\/?$/);
+    const m = pathname.match(/^\/([^/]+)\/([^/]+)\/pulls(?:\/.*)?$/);
     return m ? `${m[1]}/${m[2]}` : null;
   }
 
@@ -94,7 +103,9 @@
   // the page, its URL and the sheet stay in step. Falls back to loading the
   // URL when the field is missing or GitHub ignores the change.
   async function applyToPage(query) {
-    const target = `${location.pathname}?q=${encodeURIComponent(query)}`;
+    // Not location.pathname: a view such as /pulls/<user> adds its own
+    // qualifier (author:<user>) to the query in the URL.
+    const target = `/${repoFromPath()}/pulls?q=${encodeURIComponent(query)}`;
     const input = findInput();
     if (!input) {
       location.assign(target);
@@ -763,10 +774,15 @@
     renderSaved();
   }
 
-  // --------------------------------------------------------- diff size cells
+  // ------------------------------------------------- diff size and reviewers
 
-  const stats = new Map(); // "owner/repo#n" -> data | { error }
+  // One request per page brings both cells. The data of a pull request is
+  // loaded again after every navigation, so a review requested on the pull
+  // request's page shows up when you come back to the list.
+  const stats = new Map(); // "owner/repo#n" -> { ...data | error, v }
+  const fresh = new Set(); // keys loaded since the last navigation
   const inflight = new Set();
+  let version = 0;
 
   const SIZES = [
     [10, "xs", "XS"],
@@ -787,23 +803,22 @@
     return n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString(LANG);
   }
 
-  function createCell(li) {
+  function createCells(li) {
     const container = li.querySelector('[class*="metadataContainer"]');
-    const template = container && container.querySelector('[class*="metadataCell"]');
-    const cell = document.createElement("div");
-    cell.className = `${template ? template.className + " " : ""}ghprc-stats`;
-    if (container) container.prepend(cell);
-    else li.append(cell);
-    return cell;
+    const template = container && container.querySelector('[class*="metadataCell"]:not(.ghprc-cell)');
+    const base = template ? template.className + " " : "";
+    const cells = [h("div", { class: `${base}ghprc-cell ghprc-stats` }), h("div", { class: `${base}ghprc-cell ghprc-reviewers` })];
+    if (container) container.prepend(...cells);
+    else li.append(...cells);
+    return cells;
   }
 
-  function renderCell(cell, data) {
+  function renderStats(cell, data) {
     if (!data) {
       cell.replaceChildren(h("span", { class: "ghprc-muted" }, "…"));
       cell.title = t("loadingDiff");
       return;
     }
-    cell.dataset.done = "1";
     if (data.error) {
       cell.replaceChildren(h("span", { class: "ghprc-muted" }, "±?"));
       cell.title = ERRORS[data.error] || ERRORS.other;
@@ -820,8 +835,167 @@
     );
   }
 
+  // Order of the reviewers in the cell, with the class and text of each state.
+  const REVIEW_STATES = {
+    REQUESTED: ["requested", t("reviewRequested")],
+    CHANGES_REQUESTED: ["changes", t("reviewChanges")],
+    APPROVED: ["approved", t("reviewApproved")],
+    COMMENTED: ["commented", t("reviewCommented")],
+    DISMISSED: ["dismissed", t("reviewDismissed")],
+  };
+  const STATE_ORDER = Object.keys(REVIEW_STATES);
+  const MAX_AVATARS = 3;
+
+  function reviewerName(r) {
+    return r.login || r.name || t("hiddenTeam");
+  }
+
+  // "(previously: changes requested)" for someone asked again.
+  function previousNote(r) {
+    const previous = r.previous && REVIEW_STATES[r.previous];
+    return previous ? ` (${t("reviewBefore", previous[1])})` : "";
+  }
+
+  function reviewerAvatar(r) {
+    const [cls, label] = REVIEW_STATES[r.state];
+    // Someone asked again keeps the badge of their last verdict.
+    const badge = r.state === "REQUESTED" && r.previous ? REVIEW_STATES[r.previous][0] : cls;
+    return h(
+      "span",
+      {
+        class: `ghprc-rv ghprc-rv-${cls}${r.kind === "team" ? " ghprc-rv-team" : ""}`,
+        title: `${reviewerName(r)} · ${label}${previousNote(r)}`,
+      },
+      r.avatar
+        ? h("img", { src: r.avatar, alt: "", width: 20, height: 20, loading: "lazy" })
+        : h("span", { class: "ghprc-rv-icon", html: ICONS.people }),
+      ICONS[badge] && h("span", { class: `ghprc-rv-badge ghprc-rv-badge-${badge}`, html: ICONS[badge] })
+    );
+  }
+
+  // The review decision, in a slot of its own before the avatars, so they
+  // line up in every row: a red dot while a review is required, a grey ring
+  // for a draft (GitHub requires the review there as well). Approved and
+  // changes requested show in the rings of the avatars.
+  function decisionSlot(data) {
+    if (data.decision !== "REVIEW_REQUIRED") return h("span", { class: "ghprc-decision" });
+    const cls = data.isDraft ? "draft" : "required";
+    return h("span", { class: `ghprc-decision ghprc-decision-${cls}` });
+  }
+
+  function renderReviewers(cell, data) {
+    if (!data || data.error) {
+      cell.replaceChildren(h("span", { class: "ghprc-muted" }, data ? "?" : "…"));
+      cell.title = data ? ERRORS[data.error] || ERRORS.other : t("loadingReviewers");
+      return;
+    }
+    const list = [...(data.reviewers || [])].sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state));
+    const lines = STATE_ORDER.flatMap((state) => {
+      const names = list.filter((r) => r.state === state).map((r) => reviewerName(r) + previousNote(r));
+      return names.length ? [`${REVIEW_STATES[state][1]}: ${names.join(", ")}`] : [];
+    });
+    if (data.decision === "REVIEW_REQUIRED") lines.unshift(t(data.isDraft ? "reviewRequiredDraft" : "reviewRequired"));
+    if (!list.length) lines.push(t("noReviewRequested"));
+    if (!data.reviewsKnown) lines.push(t("reviewsNeedToken"));
+    cell.title = lines.join("\n");
+
+    const slot = data.decisionKnown ? [decisionSlot(data)] : [];
+    if (!list.length) {
+      cell.replaceChildren(...slot, h("span", { class: "ghprc-muted" }, "—"));
+      return;
+    }
+    const shown = list.length > MAX_AVATARS + 1 ? list.slice(0, MAX_AVATARS) : list;
+    const rest = list.length - shown.length;
+    cell.replaceChildren(...slot, ...shown.map(reviewerAvatar), ...(rest ? [h("span", { class: "ghprc-rv-more" }, `+${rest}`)] : []));
+  }
+
+  // ---------------------------------------------------------- column heads
+
+  // GitHub's list has no column headings. A row of them sits between the
+  // list's toolbar and its rows, lined up with the cells of the first row.
+  const COLUMNS = {
+    title: ["colTitle", "colTitleHint"],
+    size: ["colSize", "colSizeHint"],
+    reviewers: ["colReviewers", "colReviewersHint"],
+    stack: ["colStack", "colStackHint"],
+    review: ["colReview", "colReviewHint"],
+    checks: ["colChecks", "colChecksHint"],
+    comments: ["colComments", "colCommentsHint"],
+    assignees: ["colAssignees", "colAssigneesHint"],
+  };
+
+  let heads = null; // { row, labels: { kind: el }, list, observer }
+
+  function buildHeads() {
+    const labels = {};
+    const row = h("div", { class: "ghprc-heads", "aria-hidden": "true" });
+    for (const [kind, [label, hint]] of Object.entries(COLUMNS)) {
+      labels[kind] = h("span", { class: "ghprc-head", title: t(hint) }, t(label));
+      row.append(labels[kind]);
+    }
+    return { row, labels, list: null, observer: new ResizeObserver(() => layoutHeads()) };
+  }
+
+  // GitHub's cells carry no names, only CSS module classes; of its two
+  // "utility" cells the first shows a pull request's place in a stack, the
+  // second the number of comments.
+  function columnKinds(container) {
+    const cells = [...container.children];
+    const utility = cells.filter((c) => !c.classList.contains("ghprc-cell") && /metadataUtility/.test(c.className));
+    return cells.map((c) => {
+      if (c.classList.contains("ghprc-stats")) return "size";
+      if (c.classList.contains("ghprc-reviewers")) return "reviewers";
+      if (/metadataReview/.test(c.className)) return "review";
+      if (/metadataStatus/.test(c.className)) return "checks";
+      if (/metadataAssignees/.test(c.className)) return "assignees";
+      if (utility.length === 2) return utility[0] === c ? "stack" : utility[1] === c ? "comments" : null;
+      return null;
+    });
+  }
+
+  function layoutHeads() {
+    const link = document.querySelector('a[data-testid="listitem-title-link"]');
+    const li = link && link.closest("li");
+    const container = li && li.querySelector('[class*="metadataContainer"]');
+    if (!repoFromPath() || !container || !li.parentElement) {
+      if (heads) heads.row.remove();
+      return;
+    }
+    if (!heads) heads = buildHeads();
+    const list = li.parentElement;
+    if (heads.row.nextElementSibling !== list) list.before(heads.row);
+    if (heads.list !== list) {
+      heads.observer.disconnect();
+      heads.observer.observe(list);
+      heads.list = list;
+    }
+
+    const base = heads.row.getBoundingClientRect().left;
+    const cells = [...container.children];
+    const kinds = columnKinds(container);
+    const titleLeft = link.getBoundingClientRect().left;
+    const boxes = { title: [titleLeft, container.getBoundingClientRect().left - titleLeft - 8, "left"] };
+    cells.forEach((cell, i) => {
+      const r = cell.getBoundingClientRect();
+      // Left-aligned headings may run into the 8px gap to the next cell.
+      if (!kinds[i] || !r.width) return;
+      boxes[kinds[i]] = kinds[i] === "assignees" ? [r.left, r.width, "center"] : [r.left, r.width + 6, "left"];
+    });
+    for (const [kind, el] of Object.entries(heads.labels)) {
+      const box = boxes[kind];
+      el.style.display = box ? "" : "none";
+      if (!box) continue;
+      el.style.left = `${Math.round(box[0] - base)}px`;
+      el.style.width = `${Math.max(0, Math.round(box[1]))}px`;
+      el.style.textAlign = box[2];
+    }
+  }
+
   function decorateRows() {
-    if (!repoFromPath()) return;
+    if (!repoFromPath()) {
+      if (heads) heads.row.remove();
+      return;
+    }
     const want = new Map(); // repo -> numbers
     for (const link of document.querySelectorAll('a[data-testid="listitem-title-link"]')) {
       const m = new URL(link.href, location.href).pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
@@ -830,22 +1004,27 @@
       const repo = `${m[1]}/${m[2]}`;
       const key = `${repo}#${m[3]}`;
 
-      let cell = li.querySelector(".ghprc-stats");
-      if (cell && cell.dataset.key === key && (cell.dataset.done || !stats.has(key))) continue;
-      if (!cell) cell = createCell(li);
-      if (cell.dataset.key !== key) {
-        cell.dataset.key = key;
-        delete cell.dataset.done;
+      let cells = [li.querySelector(".ghprc-stats"), li.querySelector(".ghprc-reviewers")];
+      if (!cells[0] || !cells[1]) {
+        cells.forEach((c) => c && c.remove());
+        cells = createCells(li);
       }
-      renderCell(cell, stats.get(key));
+      const entry = stats.get(key);
+      const v = entry ? String(entry.v) : "";
+      if (cells[0].dataset.key !== key || cells[0].dataset.v !== v) {
+        cells.forEach((c) => Object.assign(c.dataset, { key, v }));
+        renderStats(cells[0], entry);
+        renderReviewers(cells[1], entry);
+      }
 
-      if (!stats.has(key) && !inflight.has(key)) {
+      if (!fresh.has(key) && !inflight.has(key)) {
         inflight.add(key);
         if (!want.has(repo)) want.set(repo, []);
         want.get(repo).push(Number(m[3]));
       }
     }
     for (const [repo, numbers] of want) fetchStats(repo, numbers);
+    layoutHeads();
   }
 
   async function fetchStats(repo, numbers) {
@@ -853,9 +1032,20 @@
     for (const n of numbers) {
       const key = `${repo}#${n}`;
       inflight.delete(key);
-      const data = res && res.data && res.data[n];
-      stats.set(key, data || { error: (res && res.error) || "other" });
+      fresh.add(key);
+      const data = (res && res.data && res.data[n]) || { error: (res && res.error) || "other" };
+      const old = stats.get(key);
+      // A failed reload (such as the rate limit without a token) keeps what
+      // was loaded before, and unchanged data keeps its version, so the
+      // cells are not drawn again.
+      if (old && data.error && !old.error) continue;
+      if (old && JSON.stringify({ ...data, v: old.v }) === JSON.stringify(old)) continue;
+      stats.set(key, { ...data, v: ++version });
     }
+    // With the review decision in the reviewer cell, GitHub's review column
+    // only repeats it. Without it (no token, or an error) the column stays.
+    const known = !!(res && res.ok && Object.values(res.data || {}).some((d) => d && d.decisionKnown));
+    document.documentElement.classList.toggle("ghprc-own-review", known);
     decorateRows();
   }
 
@@ -886,6 +1076,7 @@
     }
     if (location.href !== lastHref) {
       lastHref = location.href;
+      fresh.clear();
       if (repo && host) {
         onRepo(repo);
         if (ui.root.classList.contains("open")) syncFromPage();
@@ -898,7 +1089,7 @@
     if (area === "sync" && Object.keys(changes).some((k) => k.startsWith("filter:")) && host) loadSaved();
     if (area === "local" && changes.token) {
       stats.clear();
-      document.querySelectorAll(".ghprc-stats").forEach((c) => delete c.dataset.done);
+      fresh.clear();
       scheduleDecorate();
     }
   });

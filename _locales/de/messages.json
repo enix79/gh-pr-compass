@@ -424,7 +424,7 @@
     "message": "Filtern"
   },
   "errAccess": {
-    "message": "Kein Zugriff auf die Diff-Größe. Hinterlege einen GitHub-Token in den Optionen von gh-pr-compass."
+    "message": "Kein Zugriff auf Diff-Größe und Reviewer. Hinterlege einen GitHub-Token in den Optionen von gh-pr-compass."
   },
   "errAuth": {
     "message": "Der GitHub-Token ist ungültig oder abgelaufen (Optionen von gh-pr-compass)."
@@ -433,7 +433,7 @@
     "message": "GitHub-API-Limit erreicht. Mit einem Token in den Optionen ist das Limit viel höher."
   },
   "errOther": {
-    "message": "Die Diff-Größe konnte nicht geladen werden."
+    "message": "Diff-Größe und Reviewer konnten nicht geladen werden."
   },
   "loadingDiff": {
     "message": "Diff-Größe wird geladen"
@@ -466,11 +466,91 @@
       }
     }
   },
+  "loadingReviewers": {
+    "message": "Reviewer werden geladen"
+  },
+  "reviewRequested": {
+    "message": "Review angefragt"
+  },
+  "reviewCommented": {
+    "message": "Kommentiert"
+  },
+  "reviewDismissed": {
+    "message": "Review verworfen"
+  },
+  "hiddenTeam": {
+    "message": "Team (dein Token sieht den Namen nicht)"
+  },
+  "noReviewRequested": {
+    "message": "Noch kein Review angefragt"
+  },
+  "reviewsNeedToken": {
+    "message": "Abgegebene Reviews erscheinen nur mit GitHub-Token."
+  },
+  "reviewRequiredDraft": {
+    "message": "Review erforderlich (Draft)"
+  },
+  "reviewBefore": {
+    "message": "vorher: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "colTitle": {
+    "message": "Titel · Nummer · Autor"
+  },
+  "colTitleHint": {
+    "message": "Titel des Pull Requests, seine Nummer und wer ihn eröffnet hat (Klick auf den Namen filtert nach Autor)"
+  },
+  "colSize": {
+    "message": "Größe"
+  },
+  "colSizeHint": {
+    "message": "Diff-Größe: Größenklasse, geänderte Dateien, hinzugefügte und entfernte Zeilen (gh-pr-compass)"
+  },
+  "colReviewers": {
+    "message": "Reviewer"
+  },
+  "colReviewersHint": {
+    "message": "Roter Punkt: Review erforderlich (grauer Ring: bei einem Draft). Dahinter, bei wem ein Review angefragt ist und wer schon reviewt hat, mit dem letzten Urteil (gh-pr-compass)"
+  },
+  "colStack": {
+    "message": "Stack"
+  },
+  "colStackHint": {
+    "message": "Position in einem Stapel aufeinander aufbauender Pull Requests, z.B. 2/3 (GitHub)"
+  },
+  "colReview": {
+    "message": "Review"
+  },
+  "colReviewHint": {
+    "message": "Review-Status laut Branch-Regeln: Review erforderlich, freigegeben oder Änderungen angefordert. Sagt nicht, ob jemand angefragt ist (GitHub)"
+  },
+  "colChecks": {
+    "message": "Checks"
+  },
+  "colChecksHint": {
+    "message": "CI-Checks: bestanden von allen (GitHub)"
+  },
+  "colComments": {
+    "message": "Kommentare"
+  },
+  "colCommentsHint": {
+    "message": "Anzahl der Kommentare (GitHub)"
+  },
+  "colAssignees": {
+    "message": "Zugewiesen"
+  },
+  "colAssigneesHint": {
+    "message": "Wem der Pull Request zugewiesen ist (GitHub)"
+  },
   "optTokenHeading": {
     "message": "GitHub-Token"
   },
   "optTokenIntro": {
-    "message": "Die Anzahl geänderter Dateien und Zeilen steht nicht in der PR-Liste, die Erweiterung holt sie über die GitHub-API. Für private Repositories braucht sie dafür einen Token. Ohne Token klappt es nur für öffentliche Repositories und höchstens 60 Anfragen pro Stunde."
+    "message": "Die Anzahl geänderter Dateien und Zeilen und die Reviewer stehen nicht in der PR-Liste, die Erweiterung holt sie über die GitHub-API. Für private Repositories braucht sie dafür einen Token. Ohne Token klappt es nur für öffentliche Repositories und höchstens 60 Anfragen pro Stunde."
   },
   "optTokenLabel": {
     "message": "Personal Access Token"

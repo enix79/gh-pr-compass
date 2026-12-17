@@ -1,8 +1,10 @@
 # gh-pr-compass
 
 A Chrome extension for the pull request list of a GitHub repository
-(`github.com/<owner>/<repo>/pulls`). It helps you find the pull request that
-fits right now, without remembering GitHub's search syntax.
+(`github.com/<owner>/<repo>/pulls`, and GitHub's views of it such as
+**Authored by me** or **Review requests** under `/pulls/…`). It helps you
+find the pull request that fits right now, without remembering GitHub's
+search syntax.
 
 - **Filter side sheet**: a button on the right edge opens a side sheet with
   every pull request search qualifier as a form field: status, draft, people
@@ -17,6 +19,13 @@ fits right now, without remembering GitHub's search syntax.
 - **Diff size per pull request**: every row of the list shows a size class
   (XS < 10, S < 100, M < 500, L < 1000 changed lines, otherwise XL), the
   number of changed files and the added and removed lines.
+- **Reviewers per pull request**: next to the diff size, every row shows
+  whether a review is required, whose review is requested and who has
+  already reviewed. GitHub's own review column only shows whether a review
+  is still required, not whether anyone was asked; with a token the
+  extension hides it, as the reviewer column shows the same.
+- **Column headings**: GitHub's list has none. A row above the list names
+  every column; hover a heading for what the column shows.
 
 The extension is available in English and German and follows the language of
 your Chrome.
@@ -47,10 +56,12 @@ The extension is not in the Chrome Web Store. Load it from source:
 
 ## GitHub token
 
-GitHub does not include the diff size in the pull request list, so the
-extension fetches it from the GitHub API, with one GraphQL request per page.
-Without a token this only works for public repositories, and for at most 60
-requests an hour.
+GitHub does not include the diff size and the reviewers in the pull request
+list, so the extension fetches them from the GitHub API, with one GraphQL
+request per page. Without a token this only works for public repositories,
+for at most 60 requests an hour; the reviewer cell then shows only open
+review requests, no reviews already given, and the data can be up to five
+minutes old.
 
 You need **one** token, either of these:
 
@@ -89,6 +100,43 @@ qualifiers**, so no part of a query gets lost.
 Hover a diff size cell for the exact numbers. `±?` means the size could not
 be loaded; hover it to see why (usually a missing token).
 
+The columns of a row, from left to right:
+
+| Heading | Shows | From |
+| --- | --- | --- |
+| Title · number · author | the title, the number and who opened the pull request; click the name to filter by author | GitHub |
+| Size | size class, changed files, added and removed lines | gh-pr-compass |
+| Reviewers | whether a review is required, whose review is requested and who has reviewed, see below | gh-pr-compass |
+| Stack | the place in a stack of pull requests that build on each other, such as `2/3` | GitHub |
+| Review | the review status the branch rules ask for: review required, approved or changes requested; `—` when no rule applies. Hidden with a token, as the reviewer column shows it | GitHub |
+| Checks | passed CI checks of all | GitHub |
+| Comments | number of comments | GitHub |
+| Assignee | who the pull request is assigned to | GitHub |
+
+The reviewer cell starts with the review status (with a token only):
+
+- **red dot**: a review is required, as the branch rules ask for one,
+- **grey ring**: the same for a draft, where GitHub requires the review as
+  well,
+- nothing: no review is required any more, or no rule asks for one.
+
+Then it shows an avatar per reviewer:
+
+- **dashed orange ring**: review requested, not given yet; asked again after
+  a review, the avatar keeps the badge of that review,
+- **green ring with a check**: approved,
+- **red ring with a cross**: changes requested,
+- **grey ring**: commented (or review dismissed),
+- a square avatar is a team,
+- `—`: no review requested yet.
+
+A reviewer's state is their last approval or change request; a comment
+afterwards doesn't undo it. So a red dot next to `—` means: a review is
+required, and nobody has been asked yet. Hover the cell for the names. After you request a review on a pull request's
+page, the list shows it as soon as you return to it. If your token may not
+read your organization's teams (for a classic token, the `read:org` scope),
+a requested team shows without its name.
+
 ### Back up saved filters
 
 Saved filters are synced with your Chrome profile. On the settings page you
@@ -102,10 +150,10 @@ example on another computer.
 | `manifest.json` | Manifest V3 |
 | `_locales/en`, `_locales/de` | All texts, in English (default) and German |
 | `src/query.js` | Turns a search query into the form's fields and back |
-| `src/content.js` | Floating button, side sheet, saved filters, diff size cells |
+| `src/content.js` | Floating button, side sheet, saved filters, diff size and reviewer cells |
 | `src/sheet-styles.js` | Styles of the sheet (shadow DOM; uses GitHub's Primer variables, so light and dark mode follow the page) |
-| `src/content.css` | Styles of the diff size cells |
-| `src/background.js` | GitHub API: diff stats, suggestions for labels, milestones and people, token check |
+| `src/content.css` | Styles of the diff size and reviewer cells |
+| `src/background.js` | GitHub API: diff stats and reviewers, suggestions for labels, milestones and people, token check |
 | `options/` | Settings page: token, export and import of saved filters |
 
 ### Add a language
@@ -123,10 +171,14 @@ The extension relies on a few parts of GitHub's markup:
 - the search field `#repo-pulls-dashboard-filter-input` and the search
   button next to it,
 - `a[data-testid="listitem-title-link"]` for the rows of the list,
-- an element whose class contains `metadataContainer` for the columns.
+- an element whose class contains `metadataContainer` for the columns,
+- the class names `metadataUtility`, `metadataReview`, `metadataStatus` and
+  `metadataAssignees` of GitHub's cells, for the column headings. A heading
+  whose column it can't tell apart is left out.
 
-If the search field is missing, **Apply** loads the URL with `?q=…` instead.
-If the diff size column disappears, the row markup has changed.
+If the search field is missing, **Apply** loads `/<owner>/<repo>/pulls?q=…`
+instead.
+If the diff size and reviewer columns disappear, the row markup has changed.
 
 ## License
 

@@ -1,4 +1,4 @@
-/* The diff size cell added to each row of the pull request list. */
+/* The diff size and reviewer cells added to each row of the pull request list. */
 .ghprc-stats {
   display: inline-flex !important;
   align-items: center;
@@ -30,7 +30,95 @@
 .ghprc-size-m { background: #9a6700; }
 .ghprc-size-l { background: #bc4c00; }
 .ghprc-size-xl { background: #cf222e; }
-.ghprc-stats .ghprc-muted { opacity: .6; }
+.ghprc-cell .ghprc-muted { opacity: .6; }
+
+/* Reviewers: a red dot means a review is required, a dashed ring that a
+   review is requested and still open, a solid ring the latest verdict. */
+.ghprc-reviewers {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-width: 124px;
+  font-size: 12px;
+  color: var(--fgColor-muted, #59636e);
+  white-space: nowrap;
+}
+.ghprc-rv {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  outline: 2px solid var(--borderColor-default, #d1d9e0);
+  outline-offset: 1px;
+}
+.ghprc-rv img,
+.ghprc-rv .ghprc-rv-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: inherit;
+}
+.ghprc-rv .ghprc-rv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bgColor-neutral-muted, #818b981f);
+}
+.ghprc-rv .ghprc-rv-icon svg { width: 14px; height: 14px; fill: currentColor; }
+.ghprc-rv-team { border-radius: 5px; }
+.ghprc-rv-requested { outline: 2px dashed var(--fgColor-attention, #9a6700); }
+.ghprc-rv-approved { outline-color: var(--fgColor-success, #1a7f37); }
+.ghprc-rv-changes { outline-color: var(--fgColor-danger, #d1242f); }
+.ghprc-rv .ghprc-rv-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  color: var(--fgColor-onEmphasis, #fff);
+  box-shadow: 0 0 0 1.5px var(--bgColor-default, #fff);
+}
+.ghprc-rv .ghprc-rv-badge svg { width: 12px; height: 12px; }
+.ghprc-rv-badge-approved { background: var(--bgColor-success-emphasis, #1f883d); }
+.ghprc-rv-badge-changes { background: var(--bgColor-danger-emphasis, #cf222e); }
+.ghprc-rv-more { font-weight: 600; }
+.ghprc-decision {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ghprc-decision-required { background: var(--bgColor-danger-emphasis, #cf222e); }
+.ghprc-decision-draft { box-shadow: inset 0 0 0 1.5px var(--fgColor-muted, #59636e); }
+
+/* GitHub's review column, once the reviewer cell shows the same. */
+html.ghprc-own-review [class*="metadataContainer"] > [class*="metadataReview"]:not(.ghprc-cell) {
+  display: none !important;
+}
+
+/* Column headings between the list's toolbar and its rows. */
+.ghprc-heads {
+  position: relative;
+  height: 28px;
+  border-bottom: 1px solid var(--borderColor-muted, #d1d9e0b3);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--fgColor-muted, #59636e);
+}
+.ghprc-head {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+}
 
 /* Make room for the side sheet on wide screens instead of covering the list. */
 @media (min-width: 1200px) {
