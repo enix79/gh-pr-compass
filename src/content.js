@@ -244,6 +244,7 @@
 
   const ui = {}; // element references
   const chipValues = {}; // chips field key -> string[]
+  let hadText = false; // whether the form held text at the last change
   let host = null;
   let lastRepo = null;
 
@@ -433,6 +434,11 @@
     }
     syncDisabled();
     updateCounts(filter);
+    hadText = hasText(filter);
+  }
+
+  function hasText(f) {
+    return !!(f.text || f.excludeText.length);
   }
 
   function readForm() {
@@ -464,6 +470,15 @@
   function onFormChange() {
     syncDisabled();
     const f = readForm();
+    // Text typed into the form searches the titles, unless a scope is set.
+    // GitHub's own default (title, description and comments) stays one
+    // choice away under "Search in", and a query from the page keeps its
+    // scope: only the step from no text to some text sets it.
+    if (hasText(f) && !hadText && !f.in) {
+      ui.form.elements.in.value = "title";
+      f.in = "title";
+    }
+    hadText = hasText(f);
     updateCounts(f);
     ui.preview.value = Q.build(f);
     renderSaved();

@@ -93,6 +93,11 @@ token stays in `chrome.storage.local` of this browser and is only sent to
    to delete it (click twice to confirm).
 6. Press Esc or the close button to hide the sheet.
 
+Text you type into the form searches the titles of the pull requests: the
+form sets **Search in** to **Title** (`in:title`). Choose **Everywhere** to
+search descriptions and comments as well, as GitHub does by default. GitHub
+matches whole words only, so `collaps` does not find "Collapsible".
+
 Parts of a query the form has no field for (such as `label:a,b` or date
 ranges like `created:2026-01-01..2026-02-01`) are kept under **More
 qualifiers**, so no part of a query gets lost.
