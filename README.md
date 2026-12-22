@@ -26,6 +26,9 @@ search syntax.
   extension hides it, as the reviewer column shows the same.
 - **Column headings**: GitHub's list has none. A row above the list names
   every column; hover a heading for what the column shows.
+- **No push notice for `next`**: GitHub's yellow "next had recent pushes"
+  notice is hidden on the list; other branches keep theirs. The branches are
+  listed in `QUIET_BRANCHES` in `src/content.js`.
 
 The extension is available in English and German and follows the language of
 your Chrome.
@@ -179,7 +182,9 @@ The extension relies on a few parts of GitHub's markup:
 - an element whose class contains `metadataContainer` for the columns,
 - the class names `metadataUtility`, `metadataReview`, `metadataStatus` and
   `metadataAssignees` of GitHub's cells, for the column headings. A heading
-  whose column it can't tell apart is left out.
+  whose column it can't tell apart is left out,
+- the class `prc-Flash-Flash` and the text "had recent pushes" of the push
+  notice.
 
 If the search field is missing, **Apply** loads `/<owner>/<repo>/pulls?q=…`
 instead.

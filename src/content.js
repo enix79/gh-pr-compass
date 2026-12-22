@@ -1064,6 +1064,21 @@
     decorateRows();
   }
 
+  // ---------------------------------------------------------- push notices
+
+  // Long-lived branches: GitHub's "<branch> had recent pushes" notice, which
+  // offers to open a pull request, is only noise for them.
+  const QUIET_BRANCHES = new Set(["next"]);
+
+  function hidePushNotices() {
+    const onList = !!repoFromPath();
+    for (const notice of document.querySelectorAll('main [class*="prc-Flash-Flash"]')) {
+      const link = [...notice.querySelectorAll("a")].find((a) => /had recent pushes/.test(a.parentElement.textContent));
+      const quiet = onList && !!link && QUIET_BRANCHES.has(link.textContent.trim());
+      notice.toggleAttribute("data-ghprc-quiet", quiet);
+    }
+  }
+
   // ------------------------------------------------------------- lifecycle
 
   let lastHref = null;
@@ -1073,6 +1088,7 @@
     if (decorateTimer) return;
     decorateTimer = setTimeout(() => {
       decorateTimer = null;
+      hidePushNotices();
       decorateRows();
     }, 150);
   }

@@ -124,3 +124,8 @@ html.ghprc-own-review [class*="metadataContainer"] > [class*="metadataReview"]:n
 @media (min-width: 1200px) {
   html.ghprc-sheet-open body { margin-right: 420px; }
 }
+
+/* "<branch> had recent pushes" for a long-lived branch. The wrapper goes too
+   when nothing else is in it, as its margin would leave a gap. */
+[data-ghprc-quiet],
+:has(> [data-ghprc-quiet]):not(:has(> :not([data-ghprc-quiet]))) { display: none !important; }
